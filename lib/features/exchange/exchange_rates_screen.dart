@@ -49,7 +49,7 @@ class _ExchangeRateScreenState extends State<ExchangeRateScreen> {
                 final buy = r.rate * 0.98;   // имитация спредов buy/sell
                 final sell = r.rate * 1.02;
                 return ListTile(
-                  leading: Text(info.flag, style: const TextStyle(fontSize: 24)),
+                  //leading: Text(info.flag, style: const TextStyle(fontSize: 24)),
                   title: Text(info.name),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,

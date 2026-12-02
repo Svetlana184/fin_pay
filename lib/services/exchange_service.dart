@@ -28,7 +28,7 @@ class ExchangeService {
     required double amount,
     String? accountId,
   }) async {
-    final res = await _client.post('/api/exchange', body: {
+    final res = await _client.post('/api/exchange-rates', body: {
       'from_currency': fromCurrency,
       'to_currency': toCurrency,
       'amount': amount,

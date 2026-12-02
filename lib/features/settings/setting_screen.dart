@@ -33,7 +33,7 @@ class _SettingScreenState extends State<SettingScreen> {
       final lang = await _settingsService.getLanguage();
       if (mounted) {
         setState(() {
-          _user = userData as User?;
+          _user = User.fromJson(userData);
           _biometricEnabled = bioEnabled;
           _language = lang;
           _loading = false;
@@ -51,71 +51,86 @@ class _SettingScreenState extends State<SettingScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF3B2F9F),
         elevation: 0,
+        toolbarHeight: 48,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
           onPressed: () => context.go('/home'),
         ),
-        title: const Text('Setting',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20)),
+        title: const Text(
+          'Settings',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20),
+        ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Stack(
+        fit: StackFit.expand,
         children: [
           // Синяя шапка
           Container(
-            height: 220,
-            decoration: const BoxDecoration(
-              color: Color(0xFF3B2F9F),
-            ),
+            height: 60,
+            decoration: const BoxDecoration(color: Color(0xFF3B2F9F)),
           ),
-          // Белая карточка с закруглённым верхом
+          // Белая карточка — Material вместо Container с color
           Positioned(
-            top: 140,
+            top: 60,
             left: 0,
             right: 0,
             bottom: 0,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(30),
-                  topRight: Radius.circular(30),
-                ),
+            child: Material(
+              color: Colors.white,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(30),
+                topRight: Radius.circular(30),
               ),
+              clipBehavior: Clip.antiAlias,
               child: ListView(
-                padding: const EdgeInsets.only(top: 60, bottom: 20),
+                padding: const EdgeInsets.only(top: 40, bottom: 20),
                 children: [
-                  // Аватар + имя (выступают над белой карточкой)
                   _buildProfileHeader(),
                   const SizedBox(height: 24),
-                  _buildMenuItem('Password', onTap: () => context.push('/change-password')),
-                  _buildMenuItem('Touch ID',
-                      trailing: Switch(
-                        value: _biometricEnabled,
-                        activeColor: const Color(0xFF3B2F9F),
-                        onChanged: (v) async {
-                          if (v) {
-                            final ok = await _settingsService.authenticateWithBiometrics();
-                            if (ok) {
-                              await _settingsService.setBiometricEnabled(true);
-                              setState(() => _biometricEnabled = true);
-                            }
-                          } else {
-                            await _settingsService.setBiometricEnabled(false);
-                            setState(() => _biometricEnabled = false);
+                  _buildMenuItem(
+                    'Password',
+                    onTap: () => context.push('/setting/change-password'),
+                  ),
+                  _buildMenuItem(
+                    'Touch ID',
+                    trailing: Switch(
+                      value: _biometricEnabled,
+                      activeColor: const Color(0xFF3B2F9F),
+                      onChanged: (v) async {
+                        if (v) {
+                          final ok = await _settingsService.authenticateWithBiometrics();
+                          if (ok) {
+                            await _settingsService.setBiometricEnabled(true);
+                            setState(() => _biometricEnabled = true);
                           }
-                        },
-                      )),
-                  _buildMenuItem('Languages',
-                      trailing: Text(_language.toUpperCase(),
-                          style: TextStyle(color: Colors.grey[500], fontSize: 14)),
-                      onTap: _showLanguagePicker),
-                  _buildMenuItem('App information',
-                      onTap: () => context.push('/app-info')),
-                  _buildMenuItem('Customer care',
-                      trailing: Text('19008989',
-                          style: TextStyle(color: Colors.grey[500], fontSize: 14))),
+                        } else {
+                          await _settingsService.setBiometricEnabled(false);
+                          setState(() => _biometricEnabled = false);
+                        }
+                      },
+                    ),
+                  ),
+                  _buildMenuItem(
+                    'Languages',
+                    trailing: Text(
+                      _language.toUpperCase(),
+                      style: TextStyle(color: Colors.grey[500], fontSize: 14),
+                    ),
+                    onTap: _showLanguagePicker,
+                  ),
+                  _buildMenuItem(
+                    'App information',
+                    onTap: () => context.push('/setting/app-info'),
+                  ),
+                  _buildMenuItem(
+                    'Customer care',
+                    trailing: Text(
+                      '19008989',
+                      style: TextStyle(color: Colors.grey[500], fontSize: 14),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -138,7 +153,7 @@ class _SettingScreenState extends State<SettingScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          _user?.fullName ?? 'Push Puttichai',
+          _user?.fullName ?? 'User name',
           style: const TextStyle(
             color: Color(0xFF3B2F9F),
             fontSize: 18,
@@ -150,16 +165,22 @@ class _SettingScreenState extends State<SettingScreen> {
   }
 
   Widget _buildMenuItem(String title, {Widget? trailing, VoidCallback? onTap}) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.grey[200]!, width: 0.5)),
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-        title: Text(title, style: const TextStyle(fontSize: 16, color: Colors.black87)),
-        trailing: trailing ?? const Icon(Icons.chevron_right, color: Colors.grey),
-        onTap: onTap,
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: Colors.grey[200]!, width: 0.5)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(title, style: const TextStyle(fontSize: 16, color: Colors.black87)),
+            ),
+            trailing ?? const Icon(Icons.chevron_right, color: Colors.grey),
+          ],
+        ),
       ),
     );
   }
@@ -172,12 +193,14 @@ class _SettingScreenState extends State<SettingScreen> {
         title: const Text('Выберите язык'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
-          children: languages.entries.map((e) => RadioListTile(
+          children: languages.entries
+              .map((e) => RadioListTile(
             title: Text(e.value),
             value: e.key,
             groupValue: _language,
             onChanged: (v) => Navigator.pop(ctx, v),
-          )).toList(),
+          ))
+              .toList(),
         ),
       ),
     );

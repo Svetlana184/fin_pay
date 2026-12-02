@@ -28,11 +28,12 @@ class _SignInScreenState extends State<SignInScreen> {
       password: _passwordController.text,
     );
 
+    debugPrint('LOGIN RESULT: $result');
+
     setState(() => _isLoading = false);
 
     if (mounted) {
       if (result['success']) {
-        // Используем go вместо push для замены маршрута
         context.go('/home');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -72,14 +73,23 @@ class _SignInScreenState extends State<SignInScreen> {
                 ),
                 const SizedBox(height: 40),
 
-                Container(
+                Image.asset(
+                  'assets/images/sign_in.png',
                   height: 200,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF6A11CB).withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Icon(Icons.lock_outline, size: 100, color: const Color(0xFF6A11CB)),
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    height: 200,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF6A11CB).withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Icon(
+                        Icons.lock_outline,
+                        size: 100,
+                        color: const Color(0xFF6A11CB),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 40),
@@ -88,13 +98,13 @@ class _SignInScreenState extends State<SignInScreen> {
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
-                    hintText: 'Телефон или email',
+                    hintText: 'Phone or email',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     prefixIcon: const Icon(Icons.phone),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Введите телефон или email';
+                      return 'Enter a phone or email';
                     }
                     return null;
                   },
@@ -105,7 +115,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
-                    hintText: 'Пароль',
+                    hintText: 'Password',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
@@ -115,7 +125,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Введите пароль';
+                      return 'Enter password';
                     }
                     return null;
                   },
@@ -140,17 +150,17 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
                   child: _isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text('Войти', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      : const Text('Sign in', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
                 const SizedBox(height: 24),
 
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text('Нет аккаунта?'),
+                    const Text('Do not have an account?'),
                     TextButton(
                       onPressed: () => context.push('/register'),
-                      child: const Text('Зарегистрироваться', style: TextStyle(fontWeight: FontWeight.bold)),
+                      child: const Text('Sign Up', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),

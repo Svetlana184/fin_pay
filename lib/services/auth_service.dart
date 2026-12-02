@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class AuthService {
-  static const String baseUrl = 'http://192.168.1.185:3000';
+  static const String baseUrl = 'http://localhost:3000';
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
   // Регистрация
@@ -59,8 +59,10 @@ class AuthService {
       } else {
         return {'success': false, 'error': data['error'] ?? 'Ошибка входа'};
       }
-    } catch (e) {
-      return {'success': false, 'error': 'Ошибка соединения с сервером'};
+    } catch (e, st) {
+      debugPrint('AUTH ERROR: $e');
+      debugPrint('STACK: $st');
+      return {'success': false, 'error': 'Ошибка соединения с сервером: $e'};
     }
   }
 
@@ -98,7 +100,6 @@ class AuthService {
   }) async {
     try {
       final token = await _storage.read(key: 'auth_token');
-
       final response = await http.put(
         Uri.parse('$baseUrl/api/users/me'),
         headers: {
@@ -112,14 +113,11 @@ class AuthService {
           'avatar_url': ?avatarUrl,
         }),
       );
-
       final data = jsonDecode(response.body);
-
       if (response.statusCode == 200) {
         return {'success': true, 'data': data['data']};
-      } else {
-        return {'success': false, 'error': data['error'] ?? 'Ошибка обновления профиля'};
       }
+      return {'success': false, 'error': data['error'] ?? 'Ошибка обновления профиля'};
     } catch (e) {
       return {'success': false, 'error': 'Ошибка соединения с сервером'};
     }
@@ -163,7 +161,6 @@ class AuthService {
   // Выход
   Future<void> logout(BuildContext context) async {
     await _storage.delete(key: 'auth_token');
-    // Используем go для замены всего стека
     // ignore: use_build_context_synchronously
     context.go('/login');
   }

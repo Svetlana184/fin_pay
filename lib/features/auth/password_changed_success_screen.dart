@@ -1,92 +1,125 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../services/auth_service.dart';
 
-class PasswordChangedSuccessScreen extends StatelessWidget {
-  const PasswordChangedSuccessScreen({super.key});
+class ChangePasswordScreen extends StatefulWidget {
+  const ChangePasswordScreen({super.key});
+
+  @override
+  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
+}
+
+class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+  final _authService = AuthService();
+  final _recentController = TextEditingController();
+  final _newController = TextEditingController();
+  final _confirmController = TextEditingController();
+
+  bool _obscureRecent = true;
+  bool _obscureNew = true;
+  bool _obscureConfirm = true;
+  bool _loading = false;
+
+  bool get _canSubmit {
+    if (_newController.text.isEmpty || _confirmController.text.isEmpty) return false;
+    if (_newController.text != _confirmController.text) return false;
+    if (_newController.text.length < 6) return false;
+    if (_recentController.text.isEmpty) return false;
+    return true;
+  }
+
+  Future<void> _onSubmit() async {
+    if (!_canSubmit) return;
+    setState(() => _loading = true);
+
+    final result = await _authService.changePassword(
+      recentPassword: _recentController.text,
+      newPassword: _newController.text,
+      confirmPassword: _confirmController.text,
+    );
+
+    setState(() => _loading = false);
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      context.go('/password-changed');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['error'] ?? 'Error'), backgroundColor: Colors.red),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Padding(
+      backgroundColor: Colors.grey[50],
+      appBar: AppBar(
+        backgroundColor: Colors.grey[50],
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text('Change password',
+            style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 20)),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Container(
           padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10)],
+          ),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Иллюстрация (заглушка)
-              Container(
-                height: 250,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3B2F9F).withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(24),
+              const Text('Recent password',
+                  style: TextStyle(color: Colors.grey, fontSize: 14, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 8),
+              _buildPasswordField(_recentController, 'Recent password', _obscureRecent, () {
+                setState(() => _obscureRecent = !_obscureRecent);
+              }),
+              const SizedBox(height: 20),
+              const Text('New password',
+                  style: TextStyle(color: Colors.grey, fontSize: 14, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 8),
+              _buildPasswordField(_newController, 'New password', _obscureNew, () {
+                setState(() => _obscureNew = !_obscureNew);
+              }),
+              const SizedBox(height: 20),
+              const Text('Confirm password',
+                  style: TextStyle(color: Colors.grey, fontSize: 14, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 8),
+              _buildPasswordField(_confirmController, 'Confirm new password', _obscureConfirm, () {
+                setState(() => _obscureConfirm = !_obscureConfirm);
+              }),
+              if (_confirmController.text.isNotEmpty &&
+                  _newController.text != _confirmController.text)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('Passwords do not match',
+                      style: TextStyle(color: Colors.red, fontSize: 12)),
                 ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned(
-                      left: 40,
-                      top: 40,
-                      child: Icon(Icons.shield, size: 80, color: Colors.green.shade100),
-                    ),
-                    Positioned(
-                      right: 30,
-                      bottom: 60,
-                      child: Icon(Icons.lock_open, size: 60, color: Colors.orange.shade100),
-                    ),
-                    Container(
-                      height: 200,
-                      width: 120,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF3B2F9F).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFF3B2F9F), width: 3),
-                      ),
-                      child: const Icon(Icons.check_circle, size: 80, color: Color(0xFF3B2F9F)),
-                    ),
-                    Positioned(
-                      right: 60,
-                      top: 80,
-                      child: Icon(Icons.shield, size: 70, color: const Color(0xFF3B2F9F)),
-                    ),
-                    Positioned(
-                      left: 40,
-                      bottom: 40,
-                      child: Icon(Icons.vpn_key, size: 50, color: Colors.orange),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 40),
-              const Text(
-                'Change password successfully!',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF3B2F9F),
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'You have successfully change password.\nPlease use the new password when Sign in.',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 28),
               SizedBox(
                 width: double.infinity,
-                height: 56,
+                height: 52,
                 child: ElevatedButton(
-                  onPressed: () {
-                    context.go('/login');
-                  },
+                  onPressed: _canSubmit && !_loading ? _onSubmit : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF3B2F9F),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    backgroundColor: _canSubmit
+                        ? const Color(0xFF3B2F9F)
+                        : const Color(0xFF3B2F9F).withOpacity(0.2),
+                    foregroundColor: _canSubmit ? Colors.white : Colors.white70,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: const Text('Ok',
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                  child: _loading
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text('Change password',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -94,5 +127,41 @@ class PasswordChangedSuccessScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildPasswordField(
+      TextEditingController controller,
+      String hint,
+      bool obscure,
+      VoidCallback onToggle,
+      ) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        hintText: hint,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey[300]!)),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF3B2F9F))),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        suffixIcon: IconButton(
+          icon: Icon(obscure ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
+          onPressed: onToggle,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _recentController.dispose();
+    _newController.dispose();
+    _confirmController.dispose();
+    super.dispose();
   }
 }

@@ -19,7 +19,7 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
   Card? _card;
   List<Transaction> _transactions = [];
   bool _loading = true;
-  int _selectedMonth = 3; // Apr (0-indexed: Jan=0)
+  final int _selectedMonth = 3;
 
   @override
   void initState() {
@@ -36,7 +36,9 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
       ]);
       if (mounted) {
         setState(() {
-          final cards = results[0] as List<Card>;
+          final cards = (results[0] as List<Map<String, dynamic>>)
+              .map((e) => Card.fromJson(e))
+              .toList();
           _card = cards.isNotEmpty ? cards.first : null;
           _transactions = results[1] as List<Transaction>;
           _loading = false;
@@ -228,8 +230,8 @@ class _TransactionReportScreenState extends State<TransactionReportScreen> {
   Widget _buildTransactionsList() {
     // Группируем: сегодня и вчера
     final now = DateTime.now();
-    final today = _transactions.where((t) => _isSameDay(t.createdAt as DateTime, now)).toList();
-    final yesterday = _transactions.where((t) => _isSameDay(t.createdAt as DateTime, now.subtract(const Duration(days: 1)))).toList();
+    final today = _transactions.where((t) => _isSameDay(DateTime.parse(t.createdAt), now)).toList();
+    final yesterday = _transactions.where((t) => _isSameDay(DateTime.parse(t.createdAt), now.subtract(const Duration(days: 1)))).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

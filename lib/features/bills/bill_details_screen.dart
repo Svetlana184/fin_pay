@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Card;
 import '../../models/card.dart';
-import '../../models/bill_provider.dart';
 import '../../services/card_service.dart';
 import '../../services/bill_service.dart';
 
@@ -24,11 +23,6 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
   bool _showSuccess = false;
 
   String get _billType => widget.billData['bill_type'] ?? 'internet';
-  BillProvider? get _provider {
-    final p = widget.billData['provider'];
-    if (p == null) return null;
-    return BillProvider.fromJson(Map<String, dynamic>.from(p));
-  }
 
   String get _title {
     switch (_billType) {
@@ -72,8 +66,9 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
       final cards = await _cardService.getCards();
       if (mounted) {
         setState(() {
-          _cards = cards;
-          if (cards.isNotEmpty) _selectedCard = cards.first;
+          // ИЗМЕНЕНО: парсинг Map → Card
+          _cards = cards.map((e) => Card.fromJson(e)).toList();
+          if (_cards.isNotEmpty) _selectedCard = _cards.first;
           _loading = false;
         });
       }
@@ -104,7 +99,13 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
     }
 
     setState(() => _paying = true);
-    final billId = widget.billData['id'] as String?;
+    final billId = widget.billData['id']?.toString();
+    if (billId == null || billId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Счёт не найден'), backgroundColor: Colors.red),
+      );
+      return;
+    }
     final amount = double.tryParse(widget.billData['total_amount']?.toString() ?? '0') ?? 0;
 
     final result = await _billService.payBill(
@@ -118,6 +119,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
     if (result['success'] == true) {
       setState(() => _showSuccess = true);
     } else {
+      // ignore: use_build_context_synchronously
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result['error'] ?? 'Ошибка'), backgroundColor: Colors.red),
       );

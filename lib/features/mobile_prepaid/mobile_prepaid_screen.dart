@@ -39,7 +39,9 @@ class _MobilePrepaidScreenState extends State<MobilePrepaidScreen> {
       ]);
       if (mounted) {
         setState(() {
-          _cards = results[0] as List<Card>;
+          _cards = (results[0] as List<Map<String, dynamic>>)
+              .map((e) => Card.fromJson(e))
+              .toList();
           _beneficiaries = results[1] as List<Beneficiary>;
           if (_cards.isNotEmpty) _selectedCard = _cards.first;
           _loading = false;
@@ -109,7 +111,7 @@ class _MobilePrepaidScreenState extends State<MobilePrepaidScreen> {
             if (_selectedCard != null) ...[
               const SizedBox(height: 8),
               Text(
-                'Available balance : ${_selectedCard!.balance.toStringAsFixed(0)}\$S',
+                'Available balance : ${_selectedCard!.balance.toStringAsFixed(0)}\$',
                 style: const TextStyle(
                     color: Color(0xFF3B2F9F), fontWeight: FontWeight.bold, fontSize: 14),
               ),

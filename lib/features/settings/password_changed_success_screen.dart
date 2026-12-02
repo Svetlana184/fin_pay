@@ -22,68 +22,24 @@ class PasswordChangedSuccessScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Иллюстрация (скрин 3)
-              Container(
+
+              Image.asset(
+                'assets/images/change_password.png',
                 height: 260,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3B2F9F).withOpacity(0.06),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // Растения по бокам
-                    Positioned(left: 20, bottom: 20, child: Icon(Icons.eco, size: 60, color: Colors.green.shade300)),
-                    Positioned(right: 20, bottom: 20, child: Icon(Icons.eco, size: 60, color: Colors.green.shade300)),
-                    Positioned(left: 30, top: 20, child: Icon(Icons.cloud, size: 50, color: Colors.blue.shade100)),
-                    Positioned(right: 30, top: 20, child: Icon(Icons.cloud, size: 50, color: Colors.blue.shade100)),
-
-                    // Телефон с галочкой
-                    Positioned(
-                      left: 60,
-                      top: 30,
-                      child: Container(
-                        width: 80,
-                        height: 140,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFF3B2F9F), width: 3),
-                        ),
-                        child: const Icon(Icons.check_circle, color: Color(0xFF3B2F9F), size: 40),
-                      ),
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  height: 200,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF6A11CB).withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.lock_outline,
+                      size: 100,
+                      color: const Color(0xFF6A11CB),
                     ),
-
-                    // Человек со щитом
-                    Positioned(
-                      right: 50,
-                      top: 40,
-                      child: Container(
-                        width: 90,
-                        height: 130,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF3B2F9F).withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(Icons.shield, color: Color(0xFF3B2F9F), size: 60),
-                      ),
-                    ),
-
-                    // Ключ
-                    Positioned(
-                      left: 70,
-                      bottom: 40,
-                      child: Icon(Icons.vpn_key, color: Colors.orange.shade400, size: 40),
-                    ),
-
-                    // Замок
-                    Positioned(
-                      right: 60,
-                      bottom: 50,
-                      child: Icon(Icons.lock, color: Colors.orange.shade600, size: 40),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(height: 40),

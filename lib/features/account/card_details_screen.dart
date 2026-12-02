@@ -35,8 +35,9 @@ class _CardDetailsScreenState extends State<CardDetailsScreen> {
       ]);
       if (mounted) {
         setState(() {
-          _card = results[0] as Card;
-          _user = results[1] as User?;
+          // ИЗМЕНЕНО: парсинг Map → модели
+          _card = Card.fromJson(results[0]);
+          _user = User.fromJson(results[1]);
           _loading = false;
         });
       }

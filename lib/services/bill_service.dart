@@ -1,3 +1,5 @@
+import 'package:fin_pay/models/bill_provider.dart';
+
 import 'api_client.dart';
 import '../models/tax_bill.dart';
 import '../models/bill_profile.dart';
@@ -12,15 +14,18 @@ class BillService {
     return items.map((json) => BillProfile.fromJson(json)).toList();
   }
 
-  /// Найти счёт по коду (нужен новый эндпоинт на бэкенде)
-  Future<Map<String, dynamic>> findBillByCode(String code) async {
-    try {
-      final res = await _client.get('/api/bills/find', query: {'code': code});
-      return res['data'] ?? {};
-    } catch (e) {
-      return {'error': e.toString()};
-    }
+  /// GET /api/bills/find?code=...&provider_id=...
+  Future<Map<String, dynamic>> findBillByCode({
+    required String code,
+    required String providerId,
+  }) async {
+    final res = await _client.get('/api/bills/find', query: {
+      'code': code,
+      'provider_id': providerId,
+    });
+    return Map<String, dynamic>.from(res['data']);
   }
+
   /// GET /api/bills/payments-history?type=electric
   Future<List<Map<String, dynamic>>> getPaymentHistory({String? type}) async {
     final query = <String, String>{};
@@ -80,6 +85,13 @@ class BillService {
     } catch (e) {
       return _getDemoTaxBills();
     }
+  }
+
+  /// GET /api/bill-providers?type=electric|water|internet|tax
+  Future<List<BillProvider>> getProviders(String type) async {
+    final res = await _client.get('/api/bill-providers', query: {'type': type});
+    final List<dynamic> items = res['data'] ?? [];
+    return items.map((json) => BillProvider.fromJson(json)).toList();
   }
 
   List<TaxBill> _getDemoTaxBills() {

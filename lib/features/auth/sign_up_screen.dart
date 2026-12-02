@@ -26,7 +26,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Пожалуйста, исправьте ошибки в форме'),
+          content: Text('Please correct a form'),
           backgroundColor: Colors.red,
         ),
       );
@@ -36,7 +36,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (!_agreeToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Необходимо согласиться с условиями использования'),
+          content: Text('You need to accept our Term and Conditions'),
           backgroundColor: Colors.red,
         ),
       );
@@ -61,7 +61,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       if (result['success']) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Регистрация успешна!'),
+            content: Text('Success!'),
             backgroundColor: Colors.green,
           ),
         );
@@ -71,7 +71,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(result['error'] ?? 'Ошибка регистрации'),
+            content: Text(result['error'] ?? 'Registration error'),
             backgroundColor: Colors.red,
           ),
         );
@@ -117,28 +117,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
                 const SizedBox(height: 40),
 
-                // Иллюстрация
-                Container(
+                Image.asset(
+                  'assets/images/sign_up.png',
                   height: 200,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF6A11CB).withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Декоративные точки
-                      Positioned(top: 20, left: 40, child: _buildDot(Colors.blue)),
-                      Positioned(top: 40, right: 30, child: _buildDot(Colors.red)),
-                      Positioned(bottom: 30, left: 30, child: _buildDot(Colors.orange)),
-                      Positioned(bottom: 20, right: 50, child: _buildDot(Colors.green)),
-                      // Иконка телефона
-                      Icon(
-                        Icons.phone_android,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    height: 200,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF6A11CB).withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Icon(
+                        Icons.lock_outline,
                         size: 100,
                         color: const Color(0xFF6A11CB),
                       ),
-                    ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 40),
@@ -147,7 +142,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 TextFormField(
                   controller: _nameController,
                   decoration: InputDecoration(
-                    hintText: 'Имя',
+                    hintText: 'Name',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -155,7 +150,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Введите имя';
+                      return 'Enter name';
                     }
                     return null;
                   },
@@ -167,7 +162,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
-                    hintText: 'Телефон',
+                    hintText: 'Phone',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -175,10 +170,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Введите телефон';
+                      return 'Enter phone';
                     }
                     if (value.length < 10) {
-                      return 'Введите корректный номер';
+                      return 'Enter a correct phone number';
                     }
                     return null;
                   },
@@ -190,7 +185,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
-                    hintText: 'Пароль',
+                    hintText: 'Password',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -210,10 +205,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Введите пароль';
+                      return 'Enter password';
                     }
                     if (value.length < 6) {
-                      return 'Пароль должен быть не менее 6 символов';
+                      return 'Password should be longer than 6 symbols';
                     }
                     return null;
                   },
@@ -225,7 +220,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   controller: _confirmPasswordController,
                   obscureText: _obscureConfirmPassword,
                   decoration: InputDecoration(
-                    hintText: 'Подтвердите пароль',
+                    hintText: 'Confirm password',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -245,10 +240,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Подтвердите пароль';
+                      return 'Confirm password';
                     }
                     if (value != _passwordController.text) {
-                      return 'Пароли не совпадают';
+                      return 'Password do not match';
                     }
                     return null;
                   },
@@ -289,7 +284,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   child: _isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
                       : const Text(
-                    'Зарегистрироваться',
+                    'Sign up',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -302,7 +297,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text('Уже есть аккаунт?'),
+                    const Text('Have an account?'),
                     TextButton(
                       onPressed: () {
                         Navigator.pushReplacement(
@@ -313,7 +308,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         );
                       },
                       child: const Text(
-                        'Войти',
+                        'Sign up',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
