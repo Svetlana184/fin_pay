@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import '../../services/auth_service.dart';
 import 'sign_in_screen.dart';
 
@@ -117,21 +118,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
                 const SizedBox(height: 40),
 
-                Image.asset(
-                  'assets/images/sign_up.png',
+                SizedBox(
                   height: 200,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    height: 200,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF6A11CB).withOpacity(0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Icon(
-                        Icons.lock_outline,
-                        size: 100,
-                        color: const Color(0xFF6A11CB),
+                  child: SvgPicture.asset(
+                    'assets/images/sign_up.svg',
+                    fit: BoxFit.contain,
+                    placeholderBuilder: (context) => Container(
+                      height: 200,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF6A11CB).withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.lock_outline,
+                          size: 100,
+                          color: Color(0xFF6A11CB),
+                        ),
                       ),
                     ),
                   ),

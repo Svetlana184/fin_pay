@@ -1,6 +1,7 @@
 import 'package:fin_pay/features/account/account_and_card_screen.dart';
 import 'package:fin_pay/features/account/card_details_screen.dart';
 import 'package:fin_pay/features/account/management_screen.dart';
+import 'package:fin_pay/features/atms/atms_screen.dart';
 import 'package:fin_pay/features/auth/forgot_password_screen.dart';
 import 'package:fin_pay/features/auth/password_changed_success_screen.dart';
 import 'package:fin_pay/features/beneficiary/add_beneficiary_screen.dart';
@@ -9,7 +10,10 @@ import 'package:fin_pay/features/bills/bill_details_screen.dart';
 import 'package:fin_pay/features/bills/pay_bill_categories_screen.dart';
 import 'package:fin_pay/features/bills/pay_bill_screen.dart';
 import 'package:fin_pay/features/bills/payment_history_screen.dart';
+import 'package:fin_pay/features/branch/branch_screen.dart';
+import 'package:fin_pay/features/branch/interest_rate_screen.dart';
 import 'package:fin_pay/features/credit_card/credit_card_screen.dart';
+import 'package:fin_pay/features/exchange/exchange_rates_screen.dart';
 import 'package:fin_pay/features/exchange/exchange_screen.dart';
 import 'package:fin_pay/features/home/home_screen.dart';
 import 'package:fin_pay/features/mail/chat_screen.dart';
@@ -100,8 +104,6 @@ final appRouter = GoRouter(
                         amount: (extra['amount'] as num?)?.toDouble() ?? 0,
                       );
                     })]),
-
-                // ИЗМЕНЕНО: pay-bill раскомментирован
                 GoRoute(
                   path: 'pay-bill',
                   builder: (context, state) => const PayBillCategoriesScreen(),
@@ -133,8 +135,11 @@ final appRouter = GoRouter(
                 GoRoute(path: 'beneficiary', builder: (context, state) => const BeneficiaryListScreen(),
                     routes: [GoRoute(path: 'add', builder: (context, state) => const AddBeneficiaryScreen())]),
                 GoRoute(path: 'management', builder: (context, state) => const ManagementScreen()),
-                // ИЗМЕНЕНО: добавлен exchange
                 GoRoute(path: 'exchange', builder: (context, state) => const ExchangeScreen()),
+                GoRoute(path: 'atms', builder: (context, state) => const AtmsScreen()),
+                GoRoute(path: 'branch', builder: (context, state) => const BranchScreen()),
+                GoRoute(path: 'interest-rate', builder: (context, state) => const InterestRateScreen()),
+                GoRoute(path: 'exchange-rate', builder: (context, state) => const ExchangeRateScreen()),
               ],
             ),
           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/auth_service.dart';
 
@@ -73,21 +74,23 @@ class _SignInScreenState extends State<SignInScreen> {
                 ),
                 const SizedBox(height: 40),
 
-                Image.asset(
-                  'assets/images/sign_in.png',
+                SizedBox(
                   height: 200,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    height: 200,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF6A11CB).withOpacity(0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Icon(
-                        Icons.lock_outline,
-                        size: 100,
-                        color: const Color(0xFF6A11CB),
+                  child: SvgPicture.asset(
+                    'assets/images/sign_in.svg',
+                    fit: BoxFit.contain,
+                    placeholderBuilder: (context) => Container(
+                      height: 200,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF6A11CB).withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.lock_outline,
+                          size: 100,
+                          color: Color(0xFF6A11CB),
+                        ),
                       ),
                     ),
                   ),

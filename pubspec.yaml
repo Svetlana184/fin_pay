@@ -46,6 +46,7 @@ dependencies:
   geolocator: ^10.1.0
   local_auth_android: ^1.0.42
   fl_chart: ^0.69.0
+  flutter_svg: ^2.0.10
 
 dev_dependencies:
   flutter_test:
