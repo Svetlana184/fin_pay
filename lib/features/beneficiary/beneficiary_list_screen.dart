@@ -79,7 +79,7 @@ class _BeneficiaryListScreenState extends State<BeneficiaryListScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/beneficiary/add'),
+        onPressed: () => context.push('/home/beneficiary/add'),
         backgroundColor: const Color(0xFF3B2F9F),
         child: const Icon(Icons.add, color: Colors.white, size: 28),
       ),

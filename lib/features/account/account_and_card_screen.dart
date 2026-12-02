@@ -415,7 +415,6 @@ class _AddCardSheetState extends State<_AddCardSheet> {
   bool _saving = false;
 
   Future<void> _save() async {
-    // ИЗМЕНЕНО: убираем пробелы, чтобы RIGHT(card_number, 4) на бэке вернул цифры
     final number = _numberController.text.replaceAll(' ', '').trim();
     if (number.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -452,43 +451,62 @@ class _AddCardSheetState extends State<_AddCardSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Add new card', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _numberController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Card number'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _typeController,
-            decoration: const InputDecoration(labelText: 'Card type (Visa / Mastercard / Mir)'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _expiryController,
-            decoration: const InputDecoration(labelText: 'Expires at (YYYY-MM-DD)'),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: ElevatedButton(
-              onPressed: _saving ? null : _save,
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF3B2F9F)),
-              child: _saving
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text('Save', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+    // Получаем высоту клавиатуры (если она открыта)
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Container(
+      padding: EdgeInsets.only(bottom: bottomInset), // Сдвигаем контент вверх при клавиатуре
+      child: SingleChildScrollView( // Оборачиваем в скролл
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Add new card', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _numberController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Card number',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 12),
+            TextField(
+              controller: _typeController,
+              decoration: InputDecoration(
+                labelText: 'Card type (Visa / Mastercard / Mir)',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _expiryController,
+              decoration: InputDecoration(
+                labelText: 'Expires at (YYYY-MM-DD)',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: _saving ? null : _save,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF3B2F9F),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: _saving
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text('Save', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
+

@@ -25,7 +25,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   bool get _canSend => _phoneController.text.trim().length >= 10;
   bool get _canChange =>
-      _codeController.text.trim().length == 4 &&
+      _codeController.text.trim().length == 6 &&
           _newPasswordController.text.length >= 6 &&
           _newPasswordController.text == _confirmPasswordController.text;
 
@@ -165,7 +165,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           keyboardType: TextInputType.phone,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: '(+84)',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -340,7 +339,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             _newPasswordController.text != _confirmPasswordController.text)
           const Padding(
             padding: EdgeInsets.only(top: 8),
-            child: Text('Пароли не совпадают',
+            child: Text('Password do no match',
                 style: TextStyle(color: Colors.red, fontSize: 12)),
           ),
         const SizedBox(height: 24),

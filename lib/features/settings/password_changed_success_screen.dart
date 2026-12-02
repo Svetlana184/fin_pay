@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 
 class PasswordChangedSuccessScreen extends StatelessWidget {
@@ -23,21 +24,23 @@ class PasswordChangedSuccessScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
 
-              Image.asset(
-                'assets/images/change_password.png',
-                height: 260,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  height: 200,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF6A11CB).withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.lock_outline,
-                      size: 100,
-                      color: const Color(0xFF6A11CB),
+              SizedBox(
+                height: 200,
+                child: SvgPicture.asset(
+                  'assets/images/change_password.svg',
+                  fit: BoxFit.contain,
+                  placeholderBuilder: (context) => Container(
+                    height: 200,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF6A11CB).withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.lock_outline,
+                        size: 100,
+                        color: Color(0xFF6A11CB),
+                      ),
                     ),
                   ),
                 ),

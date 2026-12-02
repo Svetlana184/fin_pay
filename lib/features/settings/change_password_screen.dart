@@ -75,7 +75,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       context.go('/password-changed');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['error'] ?? 'Ошибка'), backgroundColor: Colors.red),
+        SnackBar(content: Text(result['error'] ?? 'Error'), backgroundColor: Colors.red),
       );
     }
   }
@@ -141,7 +141,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   _newController.text != _confirmController.text)
                 const Padding(
                   padding: EdgeInsets.only(top: 8),
-                  child: Text('Пароли не совпадают',
+                  child: Text('Passwords do not match',
                       style: TextStyle(color: Colors.red, fontSize: 12)),
                 ),
 
