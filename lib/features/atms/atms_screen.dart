@@ -80,7 +80,7 @@ class _AtmsScreenState extends State<AtmsScreen> {
           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87),
           onPressed: () => context.pop(),
         ),
-        title: const Text('ATMs',
+        title: const Text('Branch',
             style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 20)),
       ),
       body: _loading

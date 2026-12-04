@@ -49,22 +49,10 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
       body: Column(
         children: [
           const SizedBox(height: 32),
-          // Логотип приложения
-          Container(
-            width: 100,
-            height: 100,
-            decoration: BoxDecoration(
-              color: const Color(0xFF3B2F9F),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.account_balance, size: 60, color: Colors.white),
-          ),
-          const SizedBox(height: 16),
           const Text(
             'CaBank E-mobile Banking',
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87),
           ),
-          const SizedBox(height: 32),
           // Информация
           Expanded(
             child: Container(
@@ -79,17 +67,11 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
               child: Column(
                 children: [
                   const SizedBox(height: 24),
-                  _buildInfoRow('Date of manufacture', 'Dec 2019'),
+                  _buildInfoRow('Date of manufacture', 'Dec 2026'),
                   const Divider(height: 1),
                   _buildInfoRow('Version', _version),
                   const Divider(height: 1),
-                  _buildInfoRow('Language', 'English', onTap: () {
-                    // Изменение языка
-                  }),
-                  if (_buildNumber.isNotEmpty) ...[
-                    const Divider(height: 1),
-                    _buildInfoRow('Build number', _buildNumber),
-                  ],
+                  _buildInfoRow('Language', 'English')
                 ],
               ),
             ),

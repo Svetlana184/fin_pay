@@ -23,17 +23,26 @@ class _MessageListScreenState extends State<MessageListScreen> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final list = await _service.getConversations();
-    if (mounted) {
-      setState(() {
-      _conversations = list;
-      _loading = false;
-    });
+    try {
+      final list = await _service.getConversations();
+      if (mounted) {
+        setState(() {
+          _conversations = list;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Ошибка загрузки списка диалогов: $e');
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   Color _parseColor(String hex) {
-    return Color(int.parse(hex.replaceFirst('0x', '0xFF')));
+    try {
+      return Color(int.parse(hex.replaceFirst('0x', '0xFF')));
+    } catch (_) {
+      return const Color(0xFF3B2F9F); // Фоллбэк
+    }
   }
 
   @override
@@ -52,12 +61,14 @@ class _MessageListScreenState extends State<MessageListScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
+          : _conversations.isEmpty
+          ? const Center(child: Text('Нет сообщений'))
           : RefreshIndicator(
         onRefresh: _load,
         child: ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: _conversations.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          separatorBuilder: (context, index) => const SizedBox(height: 12), // Исправлено
           itemBuilder: (context, i) {
             final conv = _conversations[i];
             return _ConversationTile(
@@ -107,7 +118,6 @@ class _ConversationTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Иконка отправителя
             Container(
               width: 48,
               height: 48,
@@ -118,7 +128,6 @@ class _ConversationTile extends StatelessWidget {
               child: Icon(_iconFor(conversation.senderType), color: Colors.white, size: 26),
             ),
             const SizedBox(width: 12),
-            // Контент
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,8 +135,12 @@ class _ConversationTile extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(conversation.sender,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      Expanded(
+                        child: Text(conversation.sender,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      ),
                       Text(conversation.date,
                           style: TextStyle(color: Colors.grey[500], fontSize: 12)),
                     ],

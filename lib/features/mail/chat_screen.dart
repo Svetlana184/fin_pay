@@ -16,6 +16,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _scrollController = ScrollController();
 
   Conversation? _conversation;
+  List<Message> _messages = []; // Загружаем сообщения отдельно
   bool _loading = true;
 
   @override
@@ -25,36 +26,66 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _load() async {
-    final conv = await _service.getConversation(widget.conversationId);
-    if (mounted) {
-      setState(() {
-      _conversation = conv;
-      _loading = false;
-    });
+    setState(() => _loading = true);
+    try {
+      // 1. Находим диалог, чтобы взять его subject (название)
+      final convs = await _service.getConversations();
+      _conversation = convs.firstWhere(
+              (c) => c.id == widget.conversationId,
+          orElse: () => convs.isNotEmpty ? convs.first : Conversation(id: '', sender: 'Чат', senderType: 'bank', lastMessage: '', date: '', icon: '', iconColor: '', isUnread: false, messages: [])
+      );
+
+      // 2. Загружаем сами сообщения
+      _messages = await _service.getMessages(widget.conversationId);
+    } catch (e) {
+      debugPrint('Ошибка загрузки чата: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+        _scrollToBottom();
+      }
+    }
+  }
+
+  void _scrollToBottom() {
+    if (_scrollController.hasClients) {
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (_scrollController.hasClients) {
+          _scrollController.animateTo(
+            _scrollController.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      });
     }
   }
 
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    await _service.sendMessage(widget.conversationId, text);
+
     _controller.clear();
-    await _load();
-    if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
+    final success = await _service.sendMessage(widget.conversationId, text);
+
+    if (success) {
+      await _load(); // Перезагружаем список после отправки
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Не удалось отправить сообщение'), backgroundColor: Colors.red),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (_conversation == null) {
+
+    if (_conversation == null || _conversation!.id.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Chat')),
+        appBar: AppBar(title: const Text('Ошибка')),
         body: const Center(child: Text('Диалог не найден')),
       );
     }
@@ -74,15 +105,18 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
+            child: _messages.isEmpty
+                ? const Center(child: Text('Нет сообщений'))
+                : ListView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.all(16),
-              itemCount: _conversation!.messages.length,
+              itemCount: _messages.length,
               itemBuilder: (context, i) {
-                final msg = _conversation!.messages[i];
+                final msg = _messages[i];
                 return Column(
                   children: [
-                    if (msg.date != null && (i == 0 || _conversation!.messages[i - 1].date != msg.date))
+                    // Разделитель даты
+                    if (msg.date != null && (i == 0 || _messages[i - 1].date != msg.date))
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(msg.date!, style: TextStyle(color: Colors.grey[500], fontSize: 12)),
@@ -162,7 +196,6 @@ class _MessageBubble extends StatelessWidget {
     );
   }
 
-  /// Парсит текст и выделяет жирным/цветным ключевые фрагменты
   Widget _buildRichText(String text, bool isOutgoing) {
     final spans = <TextSpan>[];
     final pattern = RegExp(r'(\d{6})|(1800\d{4})|(\$[\d,]+)', caseSensitive: false);

@@ -139,7 +139,7 @@ class _AccountAndCardScreenState extends State<AccountAndCardScreen> {
         _buildProfileAvatar(),
         const SizedBox(height: 24),
         if (_accounts.isEmpty)
-          const Center(child: Text('Нет счетов', style: TextStyle(color: Colors.grey)))
+          const Center(child: Text('No accounts', style: TextStyle(color: Colors.grey)))
         else
           ..._accounts.asMap().entries.map((entry) {
             final i = entry.key;
@@ -236,7 +236,7 @@ class _AccountAndCardScreenState extends State<AccountAndCardScreen> {
         if (_cards.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(child: Text('Нет карт', style: TextStyle(color: Colors.grey))),
+            child: Center(child: Text('No cards', style: TextStyle(color: Colors.grey))),
           )
         else
           ..._cards.map((card) => Padding(
@@ -418,7 +418,7 @@ class _AddCardSheetState extends State<_AddCardSheet> {
     final number = _numberController.text.replaceAll(' ', '').trim();
     if (number.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Введите номер карты'), backgroundColor: Colors.red),
+        const SnackBar(content: Text('Enter card name'), backgroundColor: Colors.red),
       );
       return;
     }
@@ -434,14 +434,14 @@ class _AddCardSheetState extends State<_AddCardSheet> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Карта добавлена'), backgroundColor: Colors.green),
+          const SnackBar(content: Text('Card added'), backgroundColor: Colors.green),
         );
         widget.onSaved?.call();
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {

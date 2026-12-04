@@ -20,6 +20,9 @@ class _CardDetailsScreenState extends State<CardDetailsScreen> {
   User? _user;
   bool _loading = true;
 
+  // Состояние для отображения полного номера
+  bool _showFullNumber = false;
+
   @override
   void initState() {
     super.initState();
@@ -35,7 +38,6 @@ class _CardDetailsScreenState extends State<CardDetailsScreen> {
       ]);
       if (mounted) {
         setState(() {
-          // ИЗМЕНЕНО: парсинг Map → модели
           _card = Card.fromJson(results[0]);
           _user = User.fromJson(results[1]);
           _loading = false;
@@ -64,7 +66,6 @@ class _CardDetailsScreenState extends State<CardDetailsScreen> {
     if (confirmed != true) return;
 
     try {
-      // Бэкенд разрешает удалять только blocked-карту → сначала блокируем
       if (_card!.status != 'blocked') {
         await _cardService.updateCardStatus(_card!.id, 'blocked');
       }
@@ -109,8 +110,10 @@ class _CardDetailsScreenState extends State<CardDetailsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
               children: [
                 _buildRow('Name', _card!.holderName ?? _user?.fullName ?? 'Push Puttichai'),
-                _buildRow('Card number',
-                    _card!.maskedNumber ?? '**** **** ${_card!.last4Digits ?? '9018'}'),
+
+                // ИЗМЕНЕНО: Номер карты с возможностью переключения
+                _buildCardNumberRow(_card!),
+
                 _buildRow('Valid from', _card!.validFrom ?? '10/15'),
                 _buildRow('Good thru', _card!.expiresAtFormatted ?? '10/20'),
                 _buildRow('Available balance', '\$${_card!.balance.toStringAsFixed(0)}'),
@@ -129,6 +132,64 @@ class _CardDetailsScreenState extends State<CardDetailsScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  // === Специальный метод для строки с номером карты ===
+  Widget _buildCardNumberRow(Card card) {
+    // Если _showFullNumber == true, берем полный номер, иначе - маскированный
+    // Фоллбэк на случай, если fullNumber пустой (например, не пришел с сервера)
+    final String displayNumber = _showFullNumber
+        ? (card.cardNumber ?? card.maskedNumber ?? '**** **** ${card.last4Digits ?? '9018'}')
+        : (card.maskedNumber ?? '**** **** ${card.last4Digits ?? '9018'}');
+
+    // Форматируем полный номер для красоты (разбиваем по 4 цифры)
+    final String formattedNumber = _showFullNumber
+        ? _formatFull(card.cardNumber ?? '')
+        : displayNumber;
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Card number', style: TextStyle(color: Colors.grey[500], fontSize: 15)),
+              // Оборачиваем номер в GestureDetector для переключения
+              GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _showFullNumber = !_showFullNumber;
+                  });
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formattedNumber,
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        color: Color(0xFF3B2F9F),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Небольшая иконка глаза для подсказки
+                    Icon(
+                      _showFullNumber ? Icons.visibility_off : Icons.visibility,
+                      color: const Color(0xFF3B2F9F).withOpacity(0.5),
+                      size: 18,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Divider(height: 1, color: Colors.grey[200]),
+      ],
     );
   }
 
@@ -158,5 +219,16 @@ class _CardDetailsScreenState extends State<CardDetailsScreen> {
         Divider(height: 1, color: Colors.grey[200]),
       ],
     );
+  }
+
+  // Вспомогательный метод для форматирования полного номера (1234 5678 9012 3456)
+  String _formatFull(String raw) {
+    if (raw.isEmpty) return '**** **** **** ****';
+    final clean = raw.replaceAll(' ', '');
+    final chunks = <String>[];
+    for (var i = 0; i < clean.length; i += 4) {
+      chunks.add(clean.substring(i, (i + 4 > clean.length) ? clean.length : i + 4));
+    }
+    return chunks.join(' ');
   }
 }

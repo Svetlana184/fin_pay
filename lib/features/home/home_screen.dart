@@ -287,13 +287,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // ИЗМЕНЕНО: SvgPicture вместо Icon
                       SvgPicture.asset(
                         action['svg'] as String,
                         width: 32,
                         height: 32,
-                        // Если SVG монохромный и вы хотите его покрасить:
-                        // colorFilter: const ColorFilter.mode(Color(0xFF3B2F9F), BlendMode.srcIn),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -585,7 +582,7 @@ class _FlipCardState extends State<_FlipCard> with SingleTickerProviderStateMixi
                   brandLabel,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 24,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                     fontStyle: FontStyle.italic,
                   ),
