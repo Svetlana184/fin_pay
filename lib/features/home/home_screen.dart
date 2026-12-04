@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Card;
+import 'package:flutter_svg/flutter_svg.dart'; // ИМПОРТ ДЛЯ SVG
 import 'package:go_router/go_router.dart';
 import '../../models/card.dart';
 import '../../models/transaction.dart';
@@ -147,8 +148,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Stack(
             children: [
+              // ИЗМЕНЕНО: Иконка колокольчика заменена на SVG
               IconButton(
-                icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 28),
+                icon: SvgPicture.asset(
+                  'assets/images/icons/bell.svg',
+                  width: 28,
+                  height: 28,
+                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                ),
                 onPressed: () => context.go('/mail'),
               ),
               if (_unreadNotifications > 0)
@@ -218,16 +225,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ---------- ДЕЙСТВИЯ ----------
   Widget _buildActionsGrid() {
+    // ИЗМЕНЕНО: Вместо IconData теперь пути к SVG
     final actions = [
-      {'icon': Icons.credit_card, 'label': 'Account\nand Card', 'color': const Color(0xFF3B2F9F), 'route': '/home/account'},
-      {'icon': Icons.compare_arrows, 'label': 'Transfer', 'color': const Color(0xFFE91E63), 'route': '/home/transfer'},
-      {'icon': Icons.account_balance, 'label': 'Withdraw', 'color': const Color(0xFF00BCD4), 'route': '/home/withdraw'},
-      {'icon': Icons.phone_android, 'label': 'Mobile\nprepaid', 'color': const Color(0xFFFF9800), 'route': '/home/mobile-prepaid'},
-      {'icon': Icons.receipt_long, 'label': 'Pay the\nbill', 'color': const Color(0xFF4CAF50), 'route': '/home/pay-bill'},
-      {'icon': Icons.savings, 'label': 'Save\nonline', 'color': const Color(0xFF9C27B0), 'route': '/home/save-online'},
-      {'icon': Icons.credit_card, 'label': 'Credit\ncard', 'color': const Color(0xFFFF5722), 'route': '/home/credit-card'},
-      {'icon': Icons.analytics, 'label': 'Transaction\nreport', 'color': const Color(0xFF3F51B5), 'route': '/home/transaction-report'},
-      {'icon': Icons.people, 'label': 'Beneficiary', 'color': const Color(0xFFE91E63), 'route': '/home/beneficiary'},
+      {'svg': 'assets/images/icons/card.svg', 'label': 'Account\nand Card', 'route': '/home/account'},
+      {'svg': 'assets/images/icons/transfer.svg', 'label': 'Transfer', 'route': '/home/transfer'},
+      {'svg': 'assets/images/icons/withdraw.svg', 'label': 'Withdraw', 'route': '/home/withdraw'},
+      {'svg': 'assets/images/icons/mobile_prepaid.svg', 'label': 'Mobile\nprepaid', 'route': '/home/mobile-prepaid'},
+      {'svg': 'assets/images/icons/pay_the_bill.svg', 'label': 'Pay the\nbill', 'route': '/home/pay-bill'},
+      {'svg': 'assets/images/icons/save_online.svg', 'label': 'Save\nonline', 'route': '/home/save-online'},
+      {'svg': 'assets/images/icons/credit_card.svg', 'label': 'Credit\ncard', 'route': '/home/credit-card'},
+      {'svg': 'assets/images/icons/transaction_report.svg', 'label': 'Transaction\nreport', 'route': '/home/transaction-report'},
+      {'svg': 'assets/images/icons/beneficiary.svg', 'label': 'Beneficiary', 'route': '/home/beneficiary'},
     ];
 
     const knownRoutes = {
@@ -279,7 +287,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(action['icon'] as IconData, color: action['color'] as Color, size: 32),
+                      // ИЗМЕНЕНО: SvgPicture вместо Icon
+                      SvgPicture.asset(
+                        action['svg'] as String,
+                        width: 32,
+                        height: 32,
+                        // Если SVG монохромный и вы хотите его покрасить:
+                        // colorFilter: const ColorFilter.mode(Color(0xFF3B2F9F), BlendMode.srcIn),
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         action['label'] as String,
@@ -378,7 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 // ===================================================================
-// КАРТА С ПЕРЕВОРОТОМ, всеми полями из БД и подгрузкой card_number
+// КАРТА С ПЕРЕВОРОТОМ (без изменений)
 // ===================================================================
 class _FlipCard extends StatefulWidget {
   final Card card;
@@ -403,7 +418,6 @@ class _FlipCardState extends State<_FlipCard> with SingleTickerProviderStateMixi
   bool _showFullNumber = false;
   bool _isFront = true;
 
-  // Полный номер, подгруженный с сервера (если в списке его нет)
   String? _fullNumber;
   bool _loadingNumber = false;
 
@@ -424,21 +438,15 @@ class _FlipCardState extends State<_FlipCard> with SingleTickerProviderStateMixi
     }
   }
 
-  // ИЗМЕНЕНО: подгружаем полный номер при первом тапе на «глаз»
   Future<void> _toggleFullNumber() async {
-    // Уже загружен — просто переключаем
     if (_fullNumber != null) {
       setState(() => _showFullNumber = !_showFullNumber);
       return;
     }
-
-    // Уже показан из _cards.cardNumber (например, если пришёл в списке)
     if (widget.card.cardNumber != null && widget.card.cardNumber!.isNotEmpty) {
       setState(() => _showFullNumber = !_showFullNumber);
       return;
     }
-
-    // Загружаем с сервера
     setState(() => _loadingNumber = true);
     try {
       final data = await _cardService.getCardDetails(widget.card.id);
@@ -493,25 +501,18 @@ class _FlipCardState extends State<_FlipCard> with SingleTickerProviderStateMixi
     );
   }
 
-  // ---------- ЛИЦЕВАЯ СТОРОНА ----------
   Widget _buildFront() {
     final card = widget.card;
-
-    // Все данные — из card
     final holder = (card.holderName != null && card.holderName!.isNotEmpty)
         ? card.holderName!
         : widget.userName;
-
-    final typeLabel = card.cardType; // Visa / Mastercard / Mir
+    final typeLabel = card.cardType;
     final brandLabel = card.cardType.toUpperCase();
-
-    // Маскированный номер: maskedNumber → «••••» + last4Digits → fallback
     final masked = card.maskedNumber ??
         (card.last4Digits != null && card.last4Digits!.isNotEmpty
             ? '•••• •••• •••• ${card.last4Digits}'
             : '•••• •••• •••• ••••');
 
-    // Отображаемый номер
     String display;
     if (_showFullNumber) {
       final full = _fullNumber ?? card.cardNumber;
@@ -544,7 +545,6 @@ class _FlipCardState extends State<_FlipCard> with SingleTickerProviderStateMixi
                   style: const TextStyle(color: Colors.white70, fontSize: 13),
                 ),
                 const SizedBox(height: 16),
-                // Тап на «глаз» — грузим полный номер
                 GestureDetector(
                   onTap: _loadingNumber ? null : _toggleFullNumber,
                   child: Row(
@@ -598,11 +598,9 @@ class _FlipCardState extends State<_FlipCard> with SingleTickerProviderStateMixi
     );
   }
 
-  // ---------- ОБРАТНАЯ СТОРОНА ----------
   Widget _buildBack() {
     final card = widget.card;
     final cvv = _cvvOf(card);
-
     return _cardShell(
       gradient: _gradientFor(card.cardType),
       child: Padding(
@@ -647,7 +645,6 @@ class _FlipCardState extends State<_FlipCard> with SingleTickerProviderStateMixi
     );
   }
 
-  // ---------- ОБЩАЯ ОБОЛОЧКА ----------
   Widget _cardShell({required List<Color> gradient, required Widget child}) {
     return Container(
       decoration: BoxDecoration(
@@ -683,7 +680,6 @@ class _FlipCardState extends State<_FlipCard> with SingleTickerProviderStateMixi
     );
   }
 
-  // ---------- ГРАДИЕНТ ПО ТИПУ КАРТЫ ----------
   List<Color> _gradientFor(String type) {
     final t = type.toLowerCase();
     if (t.contains('master')) {
@@ -692,7 +688,6 @@ class _FlipCardState extends State<_FlipCard> with SingleTickerProviderStateMixi
     if (t.contains('mir') || t.contains('мир')) {
       return const [Color(0xFF4CAF50), Color(0xFF8BC34A)];
     }
-    // Visa и всё остальное
     return const [Color(0xFF1A1A4E), Color(0xFF2F7CF6)];
   }
 

@@ -6,13 +6,13 @@ class CurrencyInfo {
 
 class CurrencyCatalog {
   static const List<CurrencyInfo> all = [
+    CurrencyInfo('RUB', 'Russian Ruble'), // <--- Добавлен рубль
     CurrencyInfo('VND', 'Viet Nam Dong'),
     CurrencyInfo('HKD', 'Hong Kong Dollar'),
     CurrencyInfo('USD', 'Dollar'),
     CurrencyInfo('NTS', 'Taiwan Dollar'),
     CurrencyInfo('JS',  'Jamaika Dollar'),
     CurrencyInfo('KRM', 'Korean Won'),
-    CurrencyInfo('RUB', 'Russian Ruble'),
     CurrencyInfo('EUR', 'Euro'),
   ];
 

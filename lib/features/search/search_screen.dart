@@ -9,13 +9,13 @@ class SearchScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final tiles = [
       _TileData('Branch', 'Search for branch',
-          'assets/images/search/search_branch.png', const Color(0xFFF59E0B), '/home/atms'),
+          'assets/images/search/search_branch.png', '/home/atms'),
       _TileData('Interest rate', 'Search for interest rate',
-          'assets/images/search/search_interest_rate.png', const Color(0xFF7C3AED), '/home/interest-rate'),
+          'assets/images/search/search_interest_rate.png', '/home/interest-rate'),
       _TileData('Exchange rate', 'Search for exchange rate',
-          'assets/images/search/search_exchange_rate.png', const Color(0xFF00BCD4), '/home/exchange-rate'),
+          'assets/images/search/search_exchange_rate.png', '/home/exchange-rate'),
       _TileData('Exchange', 'Exchange amount of money',
-          'assets/images/search/search_exchange.png', const Color(0xFFEF4444), '/home/exchange')
+          'assets/images/search/search_exchange.png', '/home/exchange')
     ];
 
     return Scaffold(
@@ -55,8 +55,7 @@ class SearchScreen extends StatelessWidget {
 class _TileData {
   final String title, subtitle, route;
   final String svgPath;
-  final Color color;
-  const _TileData(this.title, this.subtitle, this.svgPath, this.color, this.route);
+  const _TileData(this.title, this.subtitle, this.svgPath, this.route);
 }
 
 class _SearchTile extends StatelessWidget {
@@ -108,7 +107,6 @@ class _SearchTile extends StatelessWidget {
               height: 70,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: tile.color.withOpacity(0.12),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Image.asset(
@@ -117,7 +115,6 @@ class _SearchTile extends StatelessWidget {
                 errorBuilder: (context, error, stackTrace) {
                   return Icon(
                     Icons.image_not_supported_outlined,
-                    color: tile.color,
                     size: 32,
                   );
                 },

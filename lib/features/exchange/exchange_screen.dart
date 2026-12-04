@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart'; // Импорт для SVG
 import '../../core/currency_catalog.dart';
 import '../../models/exchange_rate.dart';
 import '../../services/exchange_service.dart';
@@ -19,7 +20,7 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
   String _fromCode = 'USD';
   String _toCode = 'USD';
   bool _loading = true;
-  bool _editingFrom = true; // поле, из которого считаем
+  bool _editingFrom = true;
 
   @override
   void initState() {
@@ -131,31 +132,20 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
     );
   }
 
+  // ЗАМЕНЕНО: Теперь используется SVG вместо стека с иконками
   Widget _buildIllustration() {
     return Container(
       height: 220,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFF3B2F9F).withOpacity(0.06),
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned(left: 24, top: 40, child: Icon(Icons.currency_bitcoin, size: 44, color: Colors.amber.shade300)),
-          Positioned(right: 24, top: 30, child: Icon(Icons.monetization_on, size: 44, color: Colors.amber)),
-          Positioned(bottom: 30, left: 40, child: Icon(Icons.groups, size: 44, color: const Color(0xFF3B2F9F).withOpacity(0.5))),
-          Positioned(bottom: 30, right: 40, child: Icon(Icons.groups, size: 44, color: const Color(0xFF3B2F9F).withOpacity(0.5))),
-          Container(
-            height: 160, width: 100,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF3B2F9F), width: 3),
-            ),
-            child: const Icon(Icons.swap_horiz, size: 50, color: Color(0xFF3B2F9F)),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: SvgPicture.asset(
+          'assets/images/exchange.svg',
+          fit: BoxFit.contain,
+        ),
       ),
     );
   }
@@ -186,7 +176,6 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
           ),
           const SizedBox(height: 4),
           _buildField('To', _toController, _toCode, false, () { _editingFrom = false; _recalculate(); }),
-          // Строка курса — только когда есть сумма и валидный курс (скрин 2)
           if (showRate) ...[
             const SizedBox(height: 16),
             Row(
@@ -276,7 +265,7 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
   }
 }
 
-/// Bottom sheet «Select the currency» (скрин 3)
+/// Bottom sheet «Select the currency»
 class _CurrencyPickerSheet extends StatelessWidget {
   final String selected;
   final ValueChanged<String> onPick;
@@ -312,7 +301,6 @@ class _CurrencyPickerSheet extends StatelessWidget {
                 children: CurrencyCatalog.all.map((c) {
                   final isSelected = c.code == selected;
                   return ListTile(
-                    // Формат как на скрине: "VND ( Viet Nam Dong )"
                     title: Text(
                       '${c.code} ( ${c.name} )',
                       style: TextStyle(
