@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../models/atm_location.dart';
 import '../../services/atm_service.dart';
 import '../../services/location_service.dart';
@@ -23,7 +25,8 @@ class _AtmsScreenState extends State<AtmsScreen> {
   bool _loading = true;
   String? _error;
 
-  static const _defaultCenter = LatLng(40.7831, -74.0431);
+  // Дефолтный центр карты — Москва
+  static const _defaultCenter = LatLng(55.7558, 37.6173);
 
   @override
   void initState() {
@@ -32,9 +35,12 @@ class _AtmsScreenState extends State<AtmsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final pos = await LocationService.currentPosition();
+      final pos = await _getUserPosition();
       final all = await _atmService.getAtms();
 
       // Фильтруем только банкоматы (atm_type == 'atm')
@@ -55,7 +61,34 @@ class _AtmsScreenState extends State<AtmsScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() { _error = e.toString(); _loading = false; });
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  // Проверка разрешения и получение координат (как в branch_screen)
+  Future<LatLng?> _getUserPosition() async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return null;
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) return null;
+      }
+      if (permission == LocationPermission.deniedForever) return null;
+
+      final pos = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+      return LatLng(pos.latitude, pos.longitude);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -74,13 +107,13 @@ class _AtmsScreenState extends State<AtmsScreen> {
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        backgroundColor: Colors.grey[50],
+        backgroundColor: Colors.white, // Белый фон, как в отделениях
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87),
           onPressed: () => context.pop(),
         ),
-        title: const Text('Branch',
+        title: const Text('ATMs', // Заголовок ATMs
             style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 20)),
       ),
       body: _loading
@@ -108,15 +141,21 @@ class _AtmsScreenState extends State<AtmsScreen> {
                         point: _userPos!,
                         width: 30,
                         height: 30,
-                        child: const Icon(Icons.navigation,
-                            color: Colors.red, size: 30),
+                        child: const Icon(Icons.navigation, color: Colors.red, size: 30),
                       ),
+                    // SVG-маркеры для банкоматов
                     ..._filtered.map((a) => Marker(
                       point: LatLng(a.latitude, a.longitude),
                       width: 40,
                       height: 40,
-                      child: const Icon(Icons.local_atm,
-                          color: Color(0xFF00BCD4), size: 36),
+                      alignment: Alignment.topCenter,
+                      child: SvgPicture.asset(
+                        'assets/images/icons/pin.svg',
+                        width: 36,
+                        height: 36,
+                        placeholderBuilder: (context) =>
+                        const Icon(Icons.local_atm, color: Color(0xFF00BCD4), size: 36),
+                      ),
                     )),
                   ],
                 ),
@@ -124,19 +163,16 @@ class _AtmsScreenState extends State<AtmsScreen> {
             ),
           ),
 
-          // Нижняя панель
           DraggableScrollableSheet(
             initialChildSize: 0.45,
             minChildSize: 0.25,
             maxChildSize: 0.85,
             builder: (context, scrollController) => Container(
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: Colors.white,
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(24)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 boxShadow: [
-                  BoxShadow(
-                      color: Colors.black.withOpacity(0.1), blurRadius: 15)
+                  BoxShadow(color: Colors.black12, blurRadius: 15),
                 ],
               ),
               child: Column(
@@ -146,8 +182,9 @@ class _AtmsScreenState extends State<AtmsScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                        color: Colors.grey[300],
-                        borderRadius: BorderRadius.circular(2)),
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.all(16),
@@ -155,12 +192,11 @@ class _AtmsScreenState extends State<AtmsScreen> {
                       controller: _searchController,
                       onChanged: _onSearch,
                       decoration: InputDecoration(
-                        hintText: 'ATM',
-                        prefixIcon:
-                        const Icon(Icons.search, color: Colors.grey),
+                        hintText: 'Bank',
+                        prefixIcon: const Icon(Icons.search, color: Colors.grey),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Icons.close, color: Colors.grey),
                           onPressed: () {
                             _searchController.clear();
                             _onSearch('');
@@ -168,10 +204,20 @@ class _AtmsScreenState extends State<AtmsScreen> {
                         )
                             : null,
                         filled: true,
-                        fillColor: Colors.grey[100],
+                        fillColor: Colors.white,
                         border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none),
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: Color(0xFF3B2F9F)),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),
                   ),
@@ -182,9 +228,10 @@ class _AtmsScreenState extends State<AtmsScreen> {
                       controller: scrollController,
                       itemCount: _filtered.length,
                       separatorBuilder: (_, _) => Divider(
-                          height: 1, color: Colors.grey[200]),
-                      itemBuilder: (context, i) =>
-                          _atmTile(_filtered[i]),
+                        height: 1,
+                        color: Colors.grey[200],
+                      ),
+                      itemBuilder: (context, i) => _atmTile(_filtered[i]),
                     ),
                   ),
                 ],
@@ -201,16 +248,23 @@ class _AtmsScreenState extends State<AtmsScreen> {
         ? LocationService.formatDistance(LocationService.haversine(
         _userPos!, LatLng(a.latitude, a.longitude)))
         : '';
+
     return ListTile(
-      leading: const Icon(Icons.local_atm, color: Color(0xFF00BCD4)),
-      title: Text('${a.bankName} ${a.address}',
-          style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(
-        '${a.is247 ? '24/7' : ''} ${a.services.join(', ')}',
-        style: TextStyle(color: Colors.grey[600], fontSize: 12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      leading: SvgPicture.asset(
+        'assets/images/icons/pin.svg',
+        width: 24,
+        height: 24,
+        placeholderBuilder: (context) => const Icon(Icons.place, color: Color(0xFF3B2F9F), size: 24),
       ),
-      trailing: Text(dist,
-          style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+      title: Text(
+        '${a.bankName} ${a.address}',
+        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+      ),
+      // ИЗМЕНЕНО: убран subtitle (список функций/услуг)
+      trailing: dist.isNotEmpty
+          ? Text(dist, style: TextStyle(color: Colors.grey[600], fontSize: 13))
+          : null,
     );
   }
 

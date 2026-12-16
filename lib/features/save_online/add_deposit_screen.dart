@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Card;
+import 'package:flutter_svg/svg.dart';
 import '../../models/card.dart';
 import '../../services/card_service.dart';
 import '../../services/savings_service.dart';
@@ -155,18 +156,16 @@ class _AddDepositScreenState extends State<AddDepositScreen> {
     return Container(
       height: 220,
       width: double.infinity,
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: const Color(0xFF3B2F9F).withOpacity(0.06),
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned(left: 30, top: 30, child: Icon(Icons.savings, size: 80, color: Colors.pink[300])),
-          Positioned(right: 40, bottom: 30, child: Icon(Icons.attach_money, size: 60, color: Colors.amber)),
-          Positioned(top: 20, right: 30, child: Icon(Icons.monetization_on, size: 50, color: Colors.green)),
-          const Icon(Icons.account_balance_wallet, size: 90, color: Color(0xFF3B2F9F)),
-        ],
+      alignment: Alignment.center,
+      child: SvgPicture.asset(
+        'assets/images/piggy_bank.svg',
+        height: 180,
+        fit: BoxFit.contain,
       ),
     );
   }

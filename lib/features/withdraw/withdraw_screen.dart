@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Card;
+import 'package:flutter_svg/svg.dart';
 import '../../models/card.dart';
 import '../../services/card_service.dart';
 import '../../services/transfer_service.dart';
@@ -205,20 +206,16 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
     return Container(
       height: 220,
       width: double.infinity,
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: const Color(0xFF3B2F9F).withOpacity(0.06),
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Имитация иллюстрации из шаблона
-          Positioned(left: 30, top: 40, child: Icon(Icons.account_balance_wallet, size: 70, color: const Color(0xFF3B2F9F))),
-          Positioned(right: 40, bottom: 30, child: Icon(Icons.phone_android, size: 70, color: const Color(0xFF3B2F9F))),
-          Positioned(top: 30, right: 60, child: Icon(Icons.monetization_on, size: 50, color: Colors.amber)),
-          Positioned(bottom: 40, left: 60, child: Icon(Icons.attach_money, size: 50, color: Colors.green)),
-          const Icon(Icons.swap_horiz, size: 80, color: Color(0xFF3B2F9F)),
-        ],
+      alignment: Alignment.center,
+      child: SvgPicture.asset(
+        'assets/images/withdraw.svg',
+        height: 180,
+        fit: BoxFit.contain,
       ),
     );
   }

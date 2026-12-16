@@ -17,7 +17,7 @@ class _SignInScreenState extends State<SignInScreen> {
   final _authService = AuthService();
 
   bool _isLoading = false;
-  final bool _obscurePassword = true;
+  bool _obscurePassword = true; // ИЗМЕНЕНО: убрали final, чтобы переключать
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
@@ -132,13 +132,25 @@ class _SignInScreenState extends State<SignInScreen> {
                       ),
                       const SizedBox(height: 16),
 
+                      // ИЗМЕНЕНО: Поле пароля с кнопкой глаза
                       TextFormField(
                         controller: _passwordController,
-                        obscureText: _obscurePassword,
+                        obscureText: _obscurePassword, // Используем состояние
                         decoration: InputDecoration(
                           hintText: 'Password',
                           hintStyle: TextStyle(color: Colors.grey[400]),
-                          suffixIcon: Icon(Icons.keyboard_arrow_down, color: Colors.grey[400]),
+                          // Заменено на IconButton с глазом
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                              color: Colors.grey[400],
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _obscurePassword = !_obscurePassword;
+                              });
+                            },
+                          ),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey[300]!)),
                           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey[300]!)),
                           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF3B2F9F))),

@@ -68,7 +68,7 @@ class _MessageListScreenState extends State<MessageListScreen> {
         child: ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: _conversations.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 12), // Исправлено
+          separatorBuilder: (context, index) => const SizedBox(height: 12),
           itemBuilder: (context, i) {
             final conv = _conversations[i];
             return _ConversationTile(
@@ -101,6 +101,7 @@ class _ConversationTile extends StatelessWidget {
       case 'alert': return Icons.notifications_active;
       case 'paypal': return Icons.payment;
       case 'withdraw': return Icons.atm;
+      case 'support': return Icons.support_agent;
       default: return Icons.message;
     }
   }
@@ -118,6 +119,7 @@ class _ConversationTile extends StatelessWidget {
         ),
         child: Row(
           children: [
+            // Иконка с цветом, зависящим от типа диалога
             Container(
               width: 48,
               height: 48,

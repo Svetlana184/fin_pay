@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../../services/settings_service.dart'; // <--- Добавлен импорт
 
 class AppInfoScreen extends StatefulWidget {
   const AppInfoScreen({super.key});
@@ -9,13 +10,18 @@ class AppInfoScreen extends StatefulWidget {
 }
 
 class _AppInfoScreenState extends State<AppInfoScreen> {
+  final _settingsService = SettingsService(); // <--- Сервис настроек
+
   String _version = '9.0.2';
   String _buildNumber = '';
+  String _language = 'en'; // <--- Состояние для языка
+  bool _loadingLang = true;
 
   @override
   void initState() {
     super.initState();
     _loadAppInfo();
+    _loadLanguage(); // <--- Загружаем язык
   }
 
   Future<void> _loadAppInfo() async {
@@ -29,6 +35,32 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
       }
     } catch (e) {
       print('Error loading app info: $e');
+    }
+  }
+
+  // <--- Новый метод для загрузки языка
+  Future<void> _loadLanguage() async {
+    try {
+      final lang = await _settingsService.getLanguage();
+      if (mounted) {
+        setState(() {
+          _language = lang;
+          _loadingLang = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading language: $e');
+      if (mounted) setState(() => _loadingLang = false);
+    }
+  }
+
+  // <--- Вспомогательный метод для отображения названия языка
+  String get _languageDisplayName {
+    switch (_language) {
+      case 'ru': return 'Русский';
+      case 'en': return 'English';
+      case 'es': return 'Español';
+      default: return _language.toUpperCase();
     }
   }
 
@@ -53,7 +85,6 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
             'CaBank E-mobile Banking',
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87),
           ),
-          // Информация
           Expanded(
             child: Container(
               width: double.infinity,
@@ -71,7 +102,19 @@ class _AppInfoScreenState extends State<AppInfoScreen> {
                   const Divider(height: 1),
                   _buildInfoRow('Version', _version),
                   const Divider(height: 1),
-                  _buildInfoRow('Language', 'English')
+                  // <--- ИЗМЕНЕНО: теперь язык динамический
+                  _loadingLang
+                      ? const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Language', style: TextStyle(color: Colors.grey, fontSize: 16)),
+                        SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                      ],
+                    ),
+                  )
+                      : _buildInfoRow('Language', _languageDisplayName),
                 ],
               ),
             ),

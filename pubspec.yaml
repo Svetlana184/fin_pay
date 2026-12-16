@@ -47,6 +47,7 @@ dependencies:
   local_auth_android: ^1.0.42
   fl_chart: ^0.69.0
   flutter_svg: ^2.0.10
+  country_icons: ^3.0.0
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +74,7 @@ flutter:
     - assets/images/
     - assets/images/icons/
     - assets/images/search/
+    - assets/images/flags/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

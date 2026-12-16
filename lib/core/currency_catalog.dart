@@ -1,22 +1,24 @@
 class CurrencyInfo {
   final String code;
   final String name;
-  const CurrencyInfo(this.code, this.name);
+  final String countryCode; // Изменено название для ясности
+
+  const CurrencyInfo(this.code, this.name, this.countryCode);
 }
 
 class CurrencyCatalog {
   static const List<CurrencyInfo> all = [
-    CurrencyInfo('RUB', 'Russian Ruble'), // <--- Добавлен рубль
-    CurrencyInfo('VND', 'Viet Nam Dong'),
-    CurrencyInfo('HKD', 'Hong Kong Dollar'),
-    CurrencyInfo('USD', 'Dollar'),
-    CurrencyInfo('NTS', 'Taiwan Dollar'),
-    CurrencyInfo('JS',  'Jamaika Dollar'),
-    CurrencyInfo('KRM', 'Korean Won'),
-    CurrencyInfo('EUR', 'Euro'),
+    CurrencyInfo('RUB', 'Russian Ruble', 'ru'),
+    CurrencyInfo('VND', 'Viet Nam Dong', 'vn'),
+    CurrencyInfo('HKD', 'Hong Kong Dollar', 'hk'),
+    CurrencyInfo('USD', 'Dollar', 'us'),
+    CurrencyInfo('NTS', 'Taiwan Dollar', 'tw'),
+    CurrencyInfo('JS',  'Jamaica Dollar', 'jm'),
+    CurrencyInfo('KRM', 'Korean Won', 'kr'),
+    CurrencyInfo('EUR', 'Euro', 'eu'),
   ];
 
   static CurrencyInfo byCode(String code) =>
       all.firstWhere((c) => c.code == code,
-          orElse: () => CurrencyInfo(code, code));
+          orElse: () => CurrencyInfo(code, code, 'us'));
 }

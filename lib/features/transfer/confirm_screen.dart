@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart' hide Card;
 import 'package:flutter/services.dart';
-import 'package:local_auth/local_auth.dart';
-import 'package:local_auth_android/local_auth_android.dart';
+import 'package:flutter_svg/svg.dart';
 import '../../models/card.dart';
 import '../../services/transfer_service.dart';
 
@@ -9,7 +8,7 @@ class ConfirmScreen extends StatefulWidget {
   final Card fromCard;
   final String recipientName;
   final String cardNumber;
-  final String? beneficiaryBank; // новое поле
+  final String? beneficiaryBank;
   final double amount;
   final String content;
   final bool saveBeneficiary;
@@ -31,90 +30,88 @@ class ConfirmScreen extends StatefulWidget {
 
 class _ConfirmScreenState extends State<ConfirmScreen> {
   final _transferService = TransferService();
-  final _localAuth = LocalAuthentication();
 
-  bool _biometricVerified = false;
-  bool _authenticating = false;
+  // Временный OTP-код (как при смене пароля)
+  static const String _validOtp = '123456';
+
+  final _otpController = TextEditingController();
+
+  bool _otpSent = false;
+  bool _otpVerified = false;
+  bool _sendingOtp = false;
   bool _loading = false;
   bool _showSuccess = false;
 
-  // Тип биометрии: 'touch' или 'face'
-  String _biometricType = 'touch';
-  // ignore: unused_field
-  bool _biometricAvailable = false;
-
   @override
-  void initState() {
-    super.initState();
-    _checkBiometric();
-  }
-
-  /// Проверяет доступность биометрии и её тип
-  Future<void> _checkBiometric() async {
-    try {
-      final canCheck = await _localAuth.canCheckBiometrics;
-      if (!canCheck) {
-        setState(() => _biometricAvailable = false);
-        return;
-      }
-
-      final available = await _localAuth.getAvailableBiometrics();
-      final hasFace = available.contains(BiometricType.face);
-      final hasFingerprint = available.contains(BiometricType.fingerprint);
-
-      setState(() {
-        _biometricAvailable = true;
-        _biometricType = hasFace ? 'face' : (hasFingerprint ? 'touch' : 'touch');
-      });
-    } catch (e) {
-      setState(() => _biometricAvailable = false);
-    }
-  }
-
-  /// Вызов системного окна биометрии (Touch ID / Face ID)
-  Future<void> _authenticateWithBiometric() async {
-    if (_authenticating) return;
-    setState(() => _authenticating = true);
-
-    try {
-      final authenticated = await _localAuth.authenticate(
-        localizedReason: 'Access to the application',
-        authMessages: const [
-          AndroidAuthMessages(
-            signInTitle: 'Touch ID for CoBank',
-            cancelButton: 'Cancel',
-          ),
-        ],
-        options: const AuthenticationOptions(
-          stickyAuth: true,
-          biometricOnly: true, // только биометрия, без PIN
-        ),
-      );
-
-      if (mounted) {
-        setState(() {
-          _biometricVerified = authenticated;
-          _authenticating = false;
-        });
-      }
-    } on PlatformException catch (e) {
-      if (mounted) {
-        setState(() => _authenticating = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка биометрии: ${e.message}'), backgroundColor: Colors.red),
-        );
-      }
-    } catch (e) {
-      if (mounted) setState(() => _authenticating = false);
-    }
+  void dispose() {
+    _otpController.dispose();
+    super.dispose();
   }
 
   double get _transactionFee => widget.amount * 0.01;
 
-  Future<void> _handleConfirm() async {
-    if (!_biometricVerified) {
+  /// Имитация отправки OTP на телефон
+  Future<void> _sendOtp() async {
+    if (_sendingOtp) return;
+    setState(() => _sendingOtp = true);
+
+    // Имитация задержки сети
+    await Future.delayed(const Duration(milliseconds: 600));
+
+    if (!mounted) return;
+    setState(() {
+      _sendingOtp = false;
+      _otpSent = true;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Код подтверждения отправлен (тестовый код: 123456)'),
+        backgroundColor: Color(0xFF3B2F9F),
+      ),
+    );
+  }
+
+  /// Проверка введённого OTP
+  void _verifyOtp() {
+    final entered = _otpController.text.trim();
+
+    if (entered.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Сначала подтвердите личность'), backgroundColor: Colors.orange),
+        const SnackBar(
+          content: Text('Введите 6-значный код'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    if (entered == _validOtp) {
+      setState(() => _otpVerified = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Код подтверждён'),
+          backgroundColor: Color(0xFF3B2F9F),
+        ),
+      );
+    } else {
+      setState(() => _otpVerified = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Неверный код подтверждения'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleConfirm() async {
+    if (!_otpVerified) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Сначала подтвердите операцию кодом'),
+          backgroundColor: Colors.orange,
+        ),
       );
       return;
     }
@@ -130,13 +127,17 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
       saveBeneficiary: widget.saveBeneficiary,
     );
 
+    if (!mounted) return;
     setState(() => _loading = false);
 
     if (result['success'] == true) {
       setState(() => _showSuccess = true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['error'] ?? 'Ошибка перевода'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(result['error'] ?? 'Ошибка перевода'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -154,16 +155,24 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Confirm',
-            style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 20)),
+        title: const Text(
+          'Confirm',
+          style: TextStyle(
+            color: Colors.black87,
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
+          ),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Confirm transaction information',
-                style: TextStyle(color: Colors.grey, fontSize: 14)),
+            const Text(
+              'Confirm transaction information',
+              style: TextStyle(color: Colors.grey, fontSize: 14),
+            ),
             const SizedBox(height: 20),
 
             _buildField('From', '**** **** ${widget.fromCard.last4Digits}'),
@@ -171,55 +180,144 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
             _buildField('To', widget.recipientName),
             const SizedBox(height: 16),
 
-            // Опциональное поле Beneficiary bank (если передано)
-            if (widget.beneficiaryBank != null && widget.beneficiaryBank!.isNotEmpty) ...[
+            if (widget.beneficiaryBank != null &&
+                widget.beneficiaryBank!.isNotEmpty) ...[
               _buildField('Beneficiary bank', widget.beneficiaryBank!),
               const SizedBox(height: 16),
             ],
 
             _buildField('Card number', widget.cardNumber),
             const SizedBox(height: 16),
-            _buildField('Transaction fee', '\$${_transactionFee.toStringAsFixed(0)}'),
+            _buildField(
+              'Transaction fee',
+              '\$${_transactionFee.toStringAsFixed(0)}',
+            ),
             const SizedBox(height: 16),
             _buildField('Content', widget.content.isEmpty ? '—' : widget.content),
             const SizedBox(height: 16),
             _buildField('Amount', '\$${widget.amount.toStringAsFixed(0)}'),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
 
-            // Биометрическая верификация
+            // ---- OTP-блок ----
             const Text(
               'Get OTP to verify transaction',
-              style: TextStyle(color: Colors.grey, fontSize: 14, fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 16),
-            Center(
-              child: GestureDetector(
-                onTap: _authenticating ? null : _authenticateWithBiometric,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _biometricVerified
-                        ? const Color(0xFF3B2F9F).withOpacity(0.15)
-                        : Colors.grey[100],
-                    border: Border.all(
-                      color: _biometricVerified
-                          ? const Color(0xFF3B2F9F)
-                          : Colors.grey[300]!,
-                      width: 2,
-                    ),
-                  ),
-                  child: _buildBiometricIcon(),
-                ),
+              style: TextStyle(
+                color: Colors.grey,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
               ),
             ),
+            const SizedBox(height: 12),
 
-            if (_biometricVerified) ...[
-              const SizedBox(height: 8),
-              const Center(
-                child: Text('Verified',
-                    style: TextStyle(color: Color(0xFF3B2F9F), fontWeight: FontWeight.w600)),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _otpController,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6),
+                    ],
+                    enabled: _otpSent && !_otpVerified,
+                    decoration: InputDecoration(
+                      hintText: 'Код из 6 цифр',
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: Colors.grey[300]!),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: Color(0xFF3B2F9F),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    onChanged: (_) {
+                      // Сбрасываем подтверждение, если пользователь меняет код
+                      if (_otpVerified) setState(() => _otpVerified = false);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: (_sendingOtp || _otpVerified) ? null : _sendOtp,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF3B2F9F),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: _sendingOtp
+                        ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                        : const Text(
+                      'Get OTP',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            // Кнопка проверки кода (появляется после отправки)
+            if (_otpSent && !_otpVerified) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton(
+                  onPressed: _verifyOtp,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF3B2F9F),
+                    side: const BorderSide(color: Color(0xFF3B2F9F)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text(
+                    'Подтвердить код',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ],
+
+            if (_otpVerified) ...[
+              const SizedBox(height: 12),
+              const Row(
+                children: [
+                  Icon(Icons.check_circle, color: Color(0xFF3B2F9F), size: 20),
+                  SizedBox(width: 8),
+                  Text(
+                    'Verified',
+                    style: TextStyle(
+                      color: Color(0xFF3B2F9F),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ],
 
@@ -230,35 +328,31 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
               width: double.infinity,
               height: 56,
               child: ElevatedButton(
-                onPressed: (_biometricVerified && !_loading) ? _handleConfirm : null,
+                onPressed: (_otpVerified && !_loading) ? _handleConfirm : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _biometricVerified
+                  backgroundColor: _otpVerified
                       ? const Color(0xFF3B2F9F)
                       : const Color(0xFF3B2F9F).withOpacity(0.2),
-                  foregroundColor: _biometricVerified ? Colors.white : Colors.white70,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  foregroundColor: _otpVerified ? Colors.white : Colors.white70,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                 ),
                 child: _loading
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Confirm',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    : const Text(
+                  'Confirm',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
           ],
         ),
       ),
     );
-  }
-
-  /// Иконка биометрии: отпечаток или лицо
-  Widget _buildBiometricIcon() {
-    final color = _biometricVerified ? const Color(0xFF3B2F9F) : const Color(0xFF3B2F9F).withOpacity(0.5);
-    final size = 56.0;
-
-    if (_biometricType == 'face') {
-      return Icon(Icons.face_retouching_natural, color: color, size: size);
-    }
-    return Icon(Icons.fingerprint, color: color, size: size);
   }
 
   Widget _buildField(String label, String value) {
@@ -291,39 +385,36 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                height: 250,
+                height: 240,
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF3B2F9F).withOpacity(0.08),
+                  color: const Color(0xFF3B2F9F).withOpacity(0.06),
                   borderRadius: BorderRadius.circular(24),
                 ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned(left: 40, top: 40, child: Icon(Icons.credit_card, size: 80, color: Colors.blue.shade100)),
-                    Positioned(right: 30, bottom: 60, child: Icon(Icons.shield, size: 60, color: Colors.green.shade100)),
-                    Container(
-                      height: 200,
-                      width: 120,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF3B2F9F).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFF3B2F9F), width: 3),
-                      ),
-                      child: const Icon(Icons.check_circle, size: 80, color: Color(0xFF3B2F9F)),
-                    ),
-                    Positioned(right: 60, top: 80, child: Icon(Icons.add_circle, size: 50, color: Colors.white)),
-                    Positioned(left: 40, bottom: 40, child: Icon(Icons.account_balance_wallet, size: 50, color: Colors.orange)),
-                  ],
+                alignment: Alignment.center,
+                child: SvgPicture.asset(
+                  'assets/images/payment_success.svg',
+                  height: 200,
+                  fit: BoxFit.contain,
                 ),
               ),
               const SizedBox(height: 40),
-              const Text('Transaction successfully!',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF3B2F9F)),
-                  textAlign: TextAlign.center),
+              const Text(
+                'Transaction successfully!',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF3B2F9F),
+                ),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 16),
-              const Text('You have successfully transferred money!',
-                  style: TextStyle(fontSize: 16, color: Colors.grey),
-                  textAlign: TextAlign.center),
+              const Text(
+                'You have successfully transferred money!',
+                style: TextStyle(fontSize: 16, color: Colors.grey),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 40),
               SizedBox(
                 width: double.infinity,
@@ -335,10 +426,18 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF3B2F9F),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
-                  child: const Text('Confirm',
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                  child: const Text(
+                    'Confirm',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
             ],

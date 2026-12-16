@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart' hide Card;
-import 'package:flutter_svg/flutter_svg.dart'; // ИМПОРТ ДЛЯ SVG
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/card.dart';
-import '../../models/transaction.dart';
 import '../../models/user.dart';
 import '../../services/card_service.dart';
-import '../../services/transaction_service.dart';
 import '../../services/user_service.dart';
+import '../../services/notification_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,12 +17,11 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _cardService = CardService();
   final _userService = UserService();
-  final _transactionService = TransactionService();
+  final _notificationService = NotificationService();
 
   User? _user;
   List<Card> _cards = [];
-  List<Transaction> _transactions = [];
-  final int _unreadNotifications = 3;
+  int _unreadNotifications = 0;
   bool _loading = true;
 
   final _pageController = PageController(viewportFraction: 0.92);
@@ -47,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final results = await Future.wait([
         _userService.getProfile(),
         _cardService.getCards(),
-        _transactionService.getTransactions(limit: 5),
+        _notificationService.getUnreadCount(),
       ]);
       if (mounted) {
         setState(() {
@@ -55,7 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _cards = (results[1] as List<Map<String, dynamic>>)
               .map((e) => Card.fromJson(e))
               .toList();
-          _transactions = results[2] as List<Transaction>;
+          _unreadNotifications = results[2] as int;
           _loading = false;
         });
       }
@@ -96,7 +94,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   slivers: [
                     SliverToBoxAdapter(child: _buildCardsStack()),
                     SliverToBoxAdapter(child: _buildActionsGrid()),
-                    SliverToBoxAdapter(child: _buildRecentTransactions()),
                     const SliverToBoxAdapter(child: SizedBox(height: 24)),
                   ],
                 ),
@@ -148,7 +145,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Stack(
             children: [
-              // ИЗМЕНЕНО: Иконка колокольчика заменена на SVG
               IconButton(
                 icon: SvgPicture.asset(
                   'assets/images/icons/bell.svg',
@@ -225,7 +221,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ---------- ДЕЙСТВИЯ ----------
   Widget _buildActionsGrid() {
-    // ИЗМЕНЕНО: Вместо IconData теперь пути к SVG
     final actions = [
       {'svg': 'assets/images/icons/card.svg', 'label': 'Account\nand Card', 'route': '/home/account'},
       {'svg': 'assets/images/icons/transfer.svg', 'label': 'Transfer', 'route': '/home/transfer'},
@@ -308,89 +303,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
-  // ---------- ПОСЛЕДНИЕ ОПЕРАЦИИ ----------
-  Widget _buildRecentTransactions() {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Recent Transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              TextButton(
-                onPressed: () => _openComingSoon('История операций'),
-                child: const Text('See all'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (_transactions.isEmpty)
-            const Center(child: Text('No transactions yet'))
-          else
-            ..._transactions.take(5).map((tx) => _buildTransactionTile(tx)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTransactionTile(Transaction tx) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _openComingSoon('История операций'),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: tx.isIncome ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(tx.isIncome ? Icons.arrow_downward : Icons.arrow_upward, color: tx.isIncome ? Colors.green : Colors.red),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(tx.counterpartyName ?? tx.categoryName ?? 'Transaction', style: const TextStyle(fontWeight: FontWeight.bold)),
-                  Text(tx.categoryName ?? 'General', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  tx.formattedAmount,
-                  style: TextStyle(fontWeight: FontWeight.bold, color: tx.isIncome ? Colors.green : Colors.red),
-                ),
-                Text(_formatDate(DateTime.parse(tx.createdAt)), style: TextStyle(color: Colors.grey[500], fontSize: 11)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-  }
 }
 
 // ===================================================================
-// КАРТА С ПЕРЕВОРОТОМ (без изменений)
+// КАРТА С ПЕРЕВОРОТОМ
 // ===================================================================
 class _FlipCard extends StatefulWidget {
   final Card card;
