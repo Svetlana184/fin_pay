@@ -1,46 +1,133 @@
 import 'package:flutter/material.dart' hide Card;
-import 'package:flutter/services.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../models/card.dart';
-import '../../services/transfer_service.dart';
+import '../../services/card_service.dart';
+import '../../services/bill_service.dart';
 
-class ConfirmScreen extends StatefulWidget {
-  final Card fromCard;
-  final String recipientName;
-  final String cardNumber;
-  final String? beneficiaryBank;
-  final double amount;
-  final String content;
-  final bool saveBeneficiary;
-
-  const ConfirmScreen({
-    super.key,
-    required this.fromCard,
-    required this.recipientName,
-    required this.cardNumber,
-    this.beneficiaryBank,
-    required this.amount,
-    required this.content,
-    required this.saveBeneficiary,
-  });
+class BillDetailsScreen extends StatefulWidget {
+  final Map<String, dynamic> billData;
+  const BillDetailsScreen({super.key, required this.billData});
 
   @override
-  State<ConfirmScreen> createState() => _ConfirmScreenState();
+  State<BillDetailsScreen> createState() => _BillDetailsScreenState();
 }
 
-class _ConfirmScreenState extends State<ConfirmScreen> {
-  final _transferService = TransferService();
-
-  // Временный OTP-код (как при смене пароля)
-  static const String _validOtp = '123456';
+class _BillDetailsScreenState extends State<BillDetailsScreen> {
+  final _cardService = CardService();
+  final _billService = BillService();
 
   final _otpController = TextEditingController();
 
-  bool _otpSent = false;
-  bool _otpVerified = false;
-  bool _sendingOtp = false;
-  bool _loading = false;
+  List<Card> _cards = [];
+  Card? _selectedCard;
+  Map<String, dynamic> _bill = {};
+  bool _loading = true;
+  bool _loadingBill = false;
+  bool _paying = false;
+  bool _otpRequested = false;
   bool _showSuccess = false;
+
+  static const String _validOtp = '123456';
+
+  String get _billType =>
+      (_bill['bill_type'] ?? widget.billData['bill_type'] ?? 'internet').toString();
+
+  String get _title {
+    switch (_billType) {
+      case 'electric': return 'Electric bill';
+      case 'water':    return 'Water bill';
+      case 'mobile':   return 'Mobile bill';
+      case 'internet': return 'Internet bill';
+      default:         return 'Bill details';
+    }
+  }
+
+  String get _feeLabel {
+    switch (_billType) {
+      case 'electric': return 'Electric fee';
+      case 'water':    return 'Water fee';
+      case 'mobile':   return 'Mobile fee';
+      case 'internet': return 'Internet fee';
+      default:         return 'Service fee';
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _bill = Map<String, dynamic>.from(widget.billData);
+  }
+
+
+
+  Future<void> _loadCards() async {
+    try {
+      final cards = await _cardService.getCards();
+      if (!mounted) return;
+      setState(() {
+        _cards = cards.map((e) => Card.fromJson(e)).toList();
+        if (_cards.isNotEmpty) _selectedCard = _cards.first;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleGetOTP() async {
+    setState(() => _otpRequested = true);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('OTP код: $_validOtp'),
+        backgroundColor: Color(0xFF3B2F9F),
+      ),
+    );
+  }
+
+  Future<void> _handlePay() async {
+    if (_selectedCard == null) {
+      _snack('Выберите карту', Colors.red);
+      return;
+    }
+    final entered = _otpController.text.trim();
+    if (entered.isEmpty) {
+      _snack('Введите OTP код', Colors.red);
+      return;
+    }
+    if (entered != _validOtp) {
+      _snack('Неверный OTP код', Colors.red);
+      return;
+    }
+
+    final billId = _bill['id']?.toString();
+    if (billId == null || billId.isEmpty) {
+      _snack('Счёт не найден', Colors.red);
+      return;
+    }
+    final amount = double.tryParse(_bill['total_amount']?.toString() ?? '0') ?? 0;
+
+    setState(() => _paying = true);
+    final result = await _billService.payBill(
+      billId: billId,
+      accountId: _selectedCard!.id,
+      amount: amount,
+      otpCode: entered,
+    );
+    if (!mounted) return;
+    setState(() => _paying = false);
+
+    if (result['success'] == true) {
+      setState(() => _showSuccess = true);
+    } else {
+      _snack((result['error'] ?? 'Ошибка оплаты').toString(), Colors.red);
+    }
+  }
+
+  void _snack(String text, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text), backgroundColor: color),
+    );
+  }
 
   @override
   void dispose() {
@@ -48,103 +135,12 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
     super.dispose();
   }
 
-  double get _transactionFee => widget.amount * 0.01;
-
-  /// Имитация отправки OTP на телефон
-  Future<void> _sendOtp() async {
-    if (_sendingOtp) return;
-    setState(() => _sendingOtp = true);
-
-    // Имитация задержки сети
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    if (!mounted) return;
-    setState(() {
-      _sendingOtp = false;
-      _otpSent = true;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Код подтверждения отправлен (тестовый код: 123456)'),
-        backgroundColor: Color(0xFF3B2F9F),
-      ),
-    );
-  }
-
-  /// Проверка введённого OTP
-  void _verifyOtp() {
-    final entered = _otpController.text.trim();
-
-    if (entered.length != 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Введите 6-значный код'),
-          backgroundColor: Colors.orange,
-        ),
-      );
-      return;
-    }
-
-    if (entered == _validOtp) {
-      setState(() => _otpVerified = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Код подтверждён'),
-          backgroundColor: Color(0xFF3B2F9F),
-        ),
-      );
-    } else {
-      setState(() => _otpVerified = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Неверный код подтверждения'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
-  Future<void> _handleConfirm() async {
-    if (!_otpVerified) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Сначала подтвердите операцию кодом'),
-          backgroundColor: Colors.orange,
-        ),
-      );
-      return;
-    }
-
-    setState(() => _loading = true);
-
-    final result = await _transferService.transfer(
-      fromCardId: widget.fromCard.id,
-      toAccount: widget.cardNumber,
-      amount: widget.amount,
-      recipientName: widget.recipientName,
-      description: widget.content,
-      saveBeneficiary: widget.saveBeneficiary,
-    );
-
-    if (!mounted) return;
-    setState(() => _loading = false);
-
-    if (result['success'] == true) {
-      setState(() => _showSuccess = true);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result['error'] ?? 'Ошибка перевода'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_showSuccess) return _buildSuccessScreen();
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
@@ -155,9 +151,9 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Confirm',
-          style: TextStyle(
+        title: Text(
+          _title,
+          style: const TextStyle(
             color: Colors.black87,
             fontWeight: FontWeight.bold,
             fontSize: 20,
@@ -167,182 +163,55 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Confirm transaction information',
-              style: TextStyle(color: Colors.grey, fontSize: 14),
+            // Иллюстрация (SVG)
+            Container(
+              height: 200,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFF3B2F9F).withOpacity(0.06),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              padding: const EdgeInsets.all(16),
+              alignment: Alignment.center,
+              child: SvgPicture.asset(
+                'assets/images/cards_security.svg',
+                height: 168,
+                fit: BoxFit.contain,
+              ),
             ),
-            const SizedBox(height: 20),
-
-            _buildField('From', '**** **** ${widget.fromCard.last4Digits}'),
-            const SizedBox(height: 16),
-            _buildField('To', widget.recipientName),
-            const SizedBox(height: 16),
-
-            if (widget.beneficiaryBank != null &&
-                widget.beneficiaryBank!.isNotEmpty) ...[
-              _buildField('Beneficiary bank', widget.beneficiaryBank!),
-              const SizedBox(height: 16),
-            ],
-
-            _buildField('Card number', widget.cardNumber),
-            const SizedBox(height: 16),
-            _buildField(
-              'Transaction fee',
-              '\$${_transactionFee.toStringAsFixed(0)}',
-            ),
-            const SizedBox(height: 16),
-            _buildField('Content', widget.content.isEmpty ? '—' : widget.content),
-            const SizedBox(height: 16),
-            _buildField('Amount', '\$${widget.amount.toStringAsFixed(0)}'),
             const SizedBox(height: 24),
 
-            // ---- OTP-блок ----
-            const Text(
-              'Get OTP to verify transaction',
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 12),
+            // Карточка деталей счёта
+            _buildBillCard(),
+            const SizedBox(height: 20),
 
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _otpController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(6),
-                    ],
-                    enabled: _otpSent && !_otpVerified,
-                    decoration: InputDecoration(
-                      hintText: 'Код из 6 цифр',
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 16,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: Color(0xFF3B2F9F),
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                    onChanged: (_) {
-                      // Сбрасываем подтверждение, если пользователь меняет код
-                      if (_otpVerified) setState(() => _otpVerified = false);
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: (_sendingOtp || _otpVerified) ? null : _sendOtp,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3B2F9F),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: _sendingOtp
-                        ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
-                        : const Text(
-                      'Get OTP',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            // Селектор карты
+            _buildCardSelector(),
+            const SizedBox(height: 20),
 
-            // Кнопка проверки кода (появляется после отправки)
-            if (_otpSent && !_otpVerified) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: OutlinedButton(
-                  onPressed: _verifyOtp,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF3B2F9F),
-                    side: const BorderSide(color: Color(0xFF3B2F9F)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'Подтвердить код',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-            ],
+            // OTP
+            _buildOTPSection(),
+            const SizedBox(height: 28),
 
-            if (_otpVerified) ...[
-              const SizedBox(height: 12),
-              const Row(
-                children: [
-                  Icon(Icons.check_circle, color: Color(0xFF3B2F9F), size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Verified',
-                    style: TextStyle(
-                      color: Color(0xFF3B2F9F),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-
-            const SizedBox(height: 32),
-
-            // Кнопка Confirm
+            // Кнопка оплаты
             SizedBox(
               width: double.infinity,
               height: 56,
               child: ElevatedButton(
-                onPressed: (_otpVerified && !_loading) ? _handleConfirm : null,
+                onPressed: _paying ? null : _handlePay,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _otpVerified
-                      ? const Color(0xFF3B2F9F)
-                      : const Color(0xFF3B2F9F).withOpacity(0.2),
-                  foregroundColor: _otpVerified ? Colors.white : Colors.white70,
+                  backgroundColor: const Color(0xFF3B2F9F),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                child: _loading
+                child: _paying
                     ? const CircularProgressIndicator(color: Colors.white)
                     : const Text(
-                  'Confirm',
+                  'Pay the bill',
                   style: TextStyle(
+                    color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -355,21 +224,242 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
     );
   }
 
-  Widget _buildField(String label, String value) {
+  Widget _buildBillCard() {
+    if (_loadingBill) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final recipientName = _bill['recipient_name'] ?? 'Jackson Maine';
+    final address = _bill['recipient_address'] ?? '403 East 4th Street, Santa Ana';
+    final phone = _bill['recipient_phone'] ?? '+8424599721';
+    final code = _bill['bill_number'] ?? '#2343543';
+    final periodFrom = _bill['period_from'] ?? '01/10/2019';
+    final periodTo = _bill['period_to'] ?? '01/11/2019';
+    final fee = double.tryParse(_bill['service_fee']?.toString() ?? '50') ?? 50;
+    final tax = double.tryParse(_bill['tax']?.toString() ?? '10') ?? 10;
+    final total = double.tryParse(_bill['total_amount']?.toString() ?? '60') ?? 60;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'All the Bills',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 16),
+          _row('Name', recipientName),
+          _row('Address', address, multiline: true),
+          _row('Phone number', phone),
+          _row('Code', code),
+          _row('From', periodFrom),
+          _row('To', periodTo),
+          const SizedBox(height: 8),
+          _dashedDivider(),
+          _row(
+            _feeLabel,
+            '\$${fee.toStringAsFixed(0)}',
+            valueColor: const Color(0xFF3B2F9F),
+            bold: true,
+          ),
+          _dashedDivider(),
+          _row(
+            'Tax',
+            '\$${tax.toStringAsFixed(0)}',
+            valueColor: const Color(0xFF3B2F9F),
+            bold: true,
+          ),
+          _dashedDivider(),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'TOTAL',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              Text(
+                '\$${total.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFFF4D6D),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dashedDivider() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const dashWidth = 5.0;
+          const dashGap = 4.0;
+          final count = (constraints.maxWidth / (dashWidth + dashGap)).floor();
+          return Row(
+            children: List.generate(
+              count,
+                  (_) => Container(
+                width: dashWidth,
+                height: 1,
+                margin: const EdgeInsets.only(right: dashGap),
+                color: Colors.grey[300],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _row(
+      String label,
+      String value, {
+        Color? valueColor,
+        bool bold = false,
+        bool multiline = false,
+      }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment:
+        multiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(color: Colors.grey[600], fontSize: 14),
+          ),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: valueColor ?? Colors.black87,
+                fontSize: 14,
+                fontWeight: bold ? FontWeight.bold : FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCardSelector() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<Card>(
+          isExpanded: true,
+          value: _selectedCard,
+          hint: const Text(
+            'Choose account/card',
+            style: TextStyle(color: Colors.grey),
+          ),
+          icon: Icon(Icons.keyboard_arrow_down, color: Colors.grey[600]),
+          items: _cards
+              .map((card) => DropdownMenuItem(
+            value: card,
+            child: Text(
+              '${card.cardType} ${card.last4Digits}',
+              style: const TextStyle(fontSize: 15),
+            ),
+          ))
+              .toList(),
+          onChanged: (card) => setState(() => _selectedCard = card),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOTPSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 13)),
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey[300]!),
+        const Text(
+          'Get OTP to verify transaction',
+          style: TextStyle(
+            color: Colors.grey,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
           ),
-          child: Text(value, style: const TextStyle(fontSize: 16)),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _otpController,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: _otpRequested ? 'Введите код' : 'OTP',
+                  suffixIcon: const Icon(Icons.chevron_right, color: Colors.grey),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey[300]!),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey[300]!),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFF3B2F9F)),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                onPressed: _handleGetOTP,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF3B2F9F),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  'Get OTP',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -385,17 +475,17 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                height: 240,
+                height: 220,
                 width: double.infinity,
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFF3B2F9F).withOpacity(0.06),
                   borderRadius: BorderRadius.circular(24),
                 ),
                 alignment: Alignment.center,
                 child: SvgPicture.asset(
-                  'assets/images/payment_success.svg',
-                  height: 200,
+                  'assets/images/withdraw.svg',
+                  height: 188,
                   fit: BoxFit.contain,
                 ),
               ),
@@ -403,16 +493,16 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
               const Text(
                 'Transaction successfully!',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF3B2F9F),
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              const Text(
-                'You have successfully transferred money!',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
+              Text(
+                "You've pay your $_billType bill!",
+                style: const TextStyle(fontSize: 16, color: Colors.grey),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 40),

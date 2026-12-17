@@ -27,7 +27,7 @@ import 'package:fin_pay/features/settings/app_info_screen.dart';
 import 'package:fin_pay/features/settings/change_password_screen.dart' hide ChangePasswordScreen;
 import 'package:fin_pay/features/settings/password_changed_success_screen.dart';
 import 'package:fin_pay/features/transaction_report/transaction_report_screen.dart';
-import 'package:fin_pay/features/transfer/confirm_screen.dart';
+import 'package:fin_pay/features/transfer/confirm_screen.dart' hide BillDetailsScreen;
 import 'package:fin_pay/features/transfer/transfer_screen.dart';
 import 'package:fin_pay/features/withdraw/withdraw_screen.dart';
 import 'package:flutter/material.dart' hide Card;
@@ -82,18 +82,19 @@ final appRouter = GoRouter(
                 GoRoute(path: 'account', builder: (context, state) => const AccountAndCardScreen(),
                     routes: [GoRoute(path: 'card/:id', builder: (context, state) => CardDetailsScreen(cardId: state.pathParameters['id']!))]),
                 GoRoute(path: 'transfer', builder: (context, state) => const TransferScreen(),
-                    routes: [GoRoute(path: 'confirm', builder: (context, state) {
-                      final extra = state.extra as Map<String, dynamic>? ?? {};
-                      return ConfirmScreen(
-                        fromCard: extra['fromCard'],
-                        recipientName: extra['recipientName'] ?? '',
-                        cardNumber: extra['cardNumber'] ?? '',
-                        beneficiaryBank: extra['beneficiaryBank'],
-                        amount: (extra['amount'] as num?)?.toDouble() ?? 0,
-                        content: extra['content'] ?? '',
-                        saveBeneficiary: extra['saveBeneficiary'] ?? false,
-                      );
-                    })]),
+                    // routes: [GoRoute(path: 'confirm', builder: (context, state) {
+                    //   final extra = state.extra as Map<String, dynamic>? ?? {};
+                    //   return ConfirmScreen(
+                    //     fromCard: extra['fromCard'],
+                    //     recipientName: extra['recipientName'] ?? '',
+                    //     cardNumber: extra['cardNumber'] ?? '',
+                    //     beneficiaryBank: extra['beneficiaryBank'],
+                    //     amount: (extra['amount'] as num?)?.toDouble() ?? 0,
+                    //     content: extra['content'] ?? '',
+                    //     saveBeneficiary: extra['saveBeneficiary'] ?? false,
+                    //   );
+                    //})]
+                ),
                 GoRoute(path: 'withdraw', builder: (context, state) => const WithdrawScreen()),
                 GoRoute(path: 'mobile-prepaid', builder: (context, state) => const MobilePrepaidScreen(),
                     routes: [GoRoute(path: 'confirm', builder: (context, state) {
